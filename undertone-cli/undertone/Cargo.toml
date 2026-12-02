@@ -15,6 +15,8 @@ clap = { version = "=4.6.9", default-features = false, features = ["std", "deriv
 ratatui = { version = "=0.30.2", default-features = false, features = ["crossterm"] }
 # Ctrl-C during a write in the plain view (src/tui/plain.rs), on macOS, Linux and Windows alike
 ctrlc = "=3.5.3"
+# the guided screens as JSON lines for the Undertone app (src/tui/wire.rs)
+serde_json = "=1.0.154"
 # the local time in a backup's name, as tools/uboot_rescue.py names it
 chrono = { version = "=0.4.45", default-features = false, features = ["clock"] }
 
@@ -40,7 +42,6 @@ windows-sys = { version = "=0.61.2", features = [
 
 [dev-dependencies]
 undertone-protocol = { path = "../protocol", features = ["sim"] }
-serde_json = "=1.0.154"
 
 [lints]
 workspace = true

@@ -462,21 +462,28 @@ fn layouts() -> Vec<Layout> {
     l
 }
 
-struct Flow {
-    flash: Vec<u8>,
-    starts: Vec<Start>,
-    keys: &'static [&'static str],
-    drops: Vec<usize>,
-    attempts: u32,
-    password: bool,
+pub(super) struct Flow {
+    pub flash: Vec<u8>,
+    pub starts: Vec<Start>,
+    pub keys: &'static [&'static str],
+    pub drops: Vec<usize>,
+    pub attempts: u32,
+    pub password: bool,
     /// Files put in the firmware folder for "a file of my own", by name.
-    own: Vec<(&'static str, Vec<u8>)>,
+    pub own: Vec<(&'static str, Vec<u8>)>,
     /// The kit holds no Gamut file.
-    no_gamut: bool,
+    pub no_gamut: bool,
 }
 
-/// A flow walked against a simulated pedal: each screen, what it was answered, and how the screens ended.
-fn walk(name: &str, flow: Flow) -> Value {
+/// A simulated pedal on a bus and a firmware folder in a fresh folder, as a flow lays them out.
+pub(super) struct Bed {
+    pub world: World,
+    pub root: std::path::PathBuf,
+    pub pedal: undertone_protocol::sim::Shared<undertone_protocol::sim::SimPedal>,
+    pub opened: Rc<RefCell<Vec<String>>>,
+}
+
+pub(super) fn bed(name: &str, flow: &Flow) -> Bed {
     let root = std::env::temp_dir().join(format!("undertone-guided-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let firmware = root.join("firmware");
@@ -493,7 +500,7 @@ fn walk(name: &str, flow: Flow) -> Value {
         std::fs::write(firmware.join(file), bytes).unwrap();
     }
 
-    let bench = Bench::new(flow.flash, noise(1, LOADER_SIZE), &flow.starts).drops(&flow.drops);
+    let bench = Bench::new(flow.flash.clone(), noise(1, LOADER_SIZE), &flow.starts).drops(&flow.drops);
     let pedal = bench.uboot.clone();
     let bus: Box<dyn Bus + Send> = Box::new(bench);
     let opened = Rc::new(RefCell::new(vec![]));
@@ -529,6 +536,22 @@ fn walk(name: &str, flow: Flow) -> Value {
         open_url: Box::new(move |url| opened_in.borrow_mut().push(url.to_string())),
         windows: false,
     };
+    Bed {
+        world: w,
+        root,
+        pedal,
+        opened,
+    }
+}
+
+/// A flow walked against a simulated pedal: each screen, what it was answered, and how the screens ended.
+fn walk(name: &str, flow: Flow) -> Value {
+    let Bed {
+        world: w,
+        root,
+        pedal,
+        opened,
+    } = bed(name, &flow);
     let seen = Rc::new(RefCell::new(vec![]));
     let mut view = Recording {
         keys: flow.keys.iter().map(|k| k.to_string()).collect(),
@@ -560,7 +583,7 @@ fn guided(name: &str, flow: Flow) {
     assert_eq!(got, *want, "{name}");
 }
 
-fn dark() -> Vec<u8> {
+pub(super) fn dark() -> Vec<u8> {
     let v23 = flash_image(0x6000, &noise(23, 0x8000), 0x9F000);
     let mut flash = noise(20, FLASH_SIZE);
     flash[..v23.len()].copy_from_slice(&v23);
@@ -568,13 +591,13 @@ fn dark() -> Vec<u8> {
     flash
 }
 
-fn on_v23() -> Vec<u8> {
+pub(super) fn on_v23() -> Vec<u8> {
     let mut flash = flash_image(0x6000, &noise(24, 0x8000), 0x9F000);
     flash.extend(noise(99, FLASH_SIZE - flash.len()));
     flash
 }
 
-fn flow(flash: Vec<u8>, starts: &[Start], keys: &'static [&'static str]) -> Flow {
+pub(super) fn flow(flash: Vec<u8>, starts: &[Start], keys: &'static [&'static str]) -> Flow {
     Flow {
         flash,
         starts: starts.to_vec(),
@@ -587,7 +610,7 @@ fn flow(flash: Vec<u8>, starts: &[Start], keys: &'static [&'static str]) -> Flow
     }
 }
 
-use Start::{Recovery as R, Uboot as U};
+pub(super) use Start::{Recovery as R, Uboot as U};
 
 #[test]
 fn the_guided_rescue_walks_the_python_screens() {

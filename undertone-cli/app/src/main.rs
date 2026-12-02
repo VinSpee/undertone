@@ -1,0 +1,451 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Undertone: rescue, install or check a BlackBox, in a window. The screens are the ones of the terminal program
+//! (`undertone-cli/undertone`): its `Screen` description, drawn here with Rune. This app runs as the person and never as
+//! root; `undertone --serve` does the work and sends each screen (`session.rs`), and the password is asked for by the
+//! system's own dialog when a task needs it (`helper.rs`).
+use std::sync::mpsc::{Sender, channel};
+
+use rune::tok::{TextStyle, type_};
+use rune::{App, AppSpec, Color, Cx, El, Key, KeyEvent, Tx, col, el, row, text};
+
+// The look and the messages are the program's own files, built into both.
+#[path = "../../undertone/src/tui/look.rs"]
+#[allow(dead_code)]
+mod look;
+#[path = "../../undertone/src/tui/wire.rs"]
+mod wire;
+
+mod helper;
+mod session;
+
+use look::{Foot, INK, Screen, Status, Theme, ground, token_rgb};
+use session::{Answer, Event};
+
+/// The window's state: the screen shown, and where an answer goes.
+struct State {
+    seq: u64,
+    /// The screen waits for an answer to `seq`. It stops waiting at the first answer, so that a second click, or a
+    /// click on a screen that has gone, answers nothing.
+    asks: bool,
+    screen: Screen,
+    answers: Option<Sender<Answer>>,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        State {
+            seq: 0,
+            asks: false,
+            screen: session::starting(),
+            answers: None,
+        }
+    }
+}
+
+impl State {
+    fn show(&mut self, Event::Screen { seq, screen, asks }: Event) {
+        (self.seq, self.screen, self.asks) = (seq, screen, asks);
+    }
+
+    /// The person chose `key`, or went back.
+    fn answer(&mut self, key: &str) {
+        if !self.asks && !(self.screen.foot == Foot::Wait && key == "back") {
+            return;
+        }
+        if let Some(tx) = &self.answers {
+            let _ = tx.send((self.seq, key.to_string()));
+        }
+        self.asks = false;
+    }
+}
+
+fn rgb(c: (u8, u8, u8)) -> Color {
+    rune::color::hex(&format!("#{:02x}{:02x}{:02x}", c.0, c.1, c.2)).unwrap_or(Color::BLACK)
+}
+
+struct Look {
+    bg: Color,
+    fg: Color,
+    soft: Color,
+    line: Color,
+    lamp: Color,
+    warn: Color,
+    on_lamp: Color,
+    ink: Color,
+    panel: Color,
+}
+
+fn look(dark: bool) -> Look {
+    let theme = Some(if dark { Theme::Dark } else { Theme::Light });
+    let t = |n| rgb(token_rgb(n, theme).unwrap_or((128, 128, 128)));
+    Look {
+        bg: if dark { rgb((22, 22, 20)) } else { rgb((245, 243, 238)) },
+        fg: if dark { rgb((236, 235, 230)) } else { rgb((27, 27, 25)) },
+        soft: t("soft"),
+        line: t("line"),
+        lamp: t("lamp"),
+        warn: t("warn"),
+        on_lamp: rgb(ground("on_lamp").unwrap_or((196, 245, 66))),
+        ink: rgb(INK),
+        panel: if dark { rgb((34, 34, 31)) } else { rgb((255, 255, 255)) },
+    }
+}
+
+const BODY: TextStyle = TextStyle::new(15.0, 400.0).lh(22.0);
+const HEAD: TextStyle = TextStyle::new(24.0, 650.0);
+const WIDTH: f32 = 480.0;
+
+/// The BlackBox from the front, with the three controls to hold lit in the lamp's lime.
+fn pedal(l: &Look) -> El {
+    let metal = rgb((44, 44, 40));
+    let knob = |key: &str, lit: bool, x: f32, y: f32, d: f32| {
+        el().key(key)
+            .size(d, d)
+            .radius(d / 2.0)
+            .absolute(x, y)
+            .fill(if lit { l.on_lamp } else { rgb((70, 70, 64)) })
+    };
+    let label = |key: &str, s: &str, x: f32, y: f32, lit: bool| {
+        text(s.to_string())
+            .key(key)
+            .font(type_::MONO_CAPTION)
+            .absolute(x, y)
+            .color(if lit { l.on_lamp } else { rgb((150, 148, 138)) })
+    };
+    let mut p = el()
+        .key("pedal")
+        .size(400.0, 190.0)
+        .radius(18.0)
+        .fill(metal)
+        .role("img")
+        .label("The pedal: hold HOME, PUSH and the right footswitch")
+        .child(knob("master", false, 26.0, 18.0, 34.0))
+        .child(label("master-l", "master", 22.0, 58.0, false))
+        .child(
+            el().key("lcd")
+                .size(130.0, 52.0)
+                .radius(6.0)
+                .absolute(135.0, 18.0)
+                .fill(rgb((12, 12, 11)))
+                .child(
+                    text("RECOVERY")
+                        .font(type_::MONO_CAPTION)
+                        .color(l.on_lamp)
+                        .absolute(32.0, 18.0),
+                ),
+        )
+        .child(knob("push", true, 330.0, 18.0, 34.0))
+        .child(label("push-l", "push", 334.0, 58.0, true));
+    for i in 0..7 {
+        p = p.child(
+            el().key(format!("k{i}"))
+                .size(16.0, 16.0)
+                .radius(3.0)
+                .absolute(30.0 + 50.0 * i as f32, 92.0)
+                .fill(if i == 0 { l.on_lamp } else { rgb((70, 70, 64)) }),
+        );
+    }
+    p.child(label("home-l", "home", 24.0, 112.0, true))
+        .child(knob("left", false, 40.0, 138.0, 38.0))
+        .child(knob("right", true, 300.0, 138.0, 38.0))
+        .child(label("right-l", "right foot", 262.0, 120.0, true))
+}
+
+fn status(l: &Look, status: &Status) -> El {
+    match status {
+        Status::Spin(t) => row()
+            .gap(10.0)
+            .center_y()
+            .child(el().size(12.0, 12.0).radius(6.0).border(2.0, l.lamp))
+            .child(text(t.clone()).font(BODY).color(l.soft)),
+        Status::Ok(t) => row()
+            .gap(10.0)
+            .center_y()
+            .child(text("✓").font(BODY).color(l.lamp))
+            .child(text(t.clone()).font(BODY).color(l.fg)),
+        Status::Bar(t, f) => col().gap(8.0).child(text(t.clone()).font(BODY).color(l.soft)).child(
+            el().key("track").w(WIDTH).h(4.0).radius(2.0).fill(l.line).child(
+                el().key("bar")
+                    .w(WIDTH * (*f as f32).clamp(0.0, 1.0))
+                    .h(4.0)
+                    .radius(2.0)
+                    .fill(l.lamp),
+            ),
+        ),
+    }
+}
+
+fn view(s: &State, cx: &mut Cx<State>) -> El {
+    let l = look(cx.system_dark());
+    let sc = &s.screen;
+
+    let brand = row()
+        .gap(8.0)
+        .center_y()
+        .child(el().size(8.0, 8.0).radius(4.0).fill(l.lamp))
+        .child(text("undertone").font(type_::MONO_CAPTION).color(l.soft));
+
+    let mut title = row().gap(10.0).center_y();
+    if sc.problem {
+        title = title.child(el().key("problem").size(10.0, 10.0).radius(5.0).fill(l.warn));
+    } else if sc.finished {
+        title = title.child(el().key("finished").size(10.0, 10.0).radius(5.0).fill(l.lamp));
+    }
+    title = title.child(text(sc.title.clone()).font(HEAD).color(l.fg).role("heading"));
+
+    let mut body = col().gap(4.0);
+    for line in &sc.lines {
+        body = body.child(text(line.clone()).font(BODY).color(l.fg).wrap());
+    }
+    for line in &sc.aside {
+        body = body.child(text(line.clone()).font(type_::LABEL).color(l.soft).wrap());
+    }
+
+    let mut card = col()
+        .key("card")
+        .w(WIDTH)
+        .gap(18.0)
+        .child(brand)
+        .child(title)
+        .child(body);
+    if sc.pedal {
+        card = card.child(pedal(&l));
+    }
+    if let Some(st) = &sc.status {
+        card = card.child(status(&l, st));
+    }
+    for w in &sc.warn {
+        card = card.child(text(w.clone()).font(BODY).color(l.warn).wrap());
+    }
+
+    let mut choices = col().gap(8.0);
+    for (i, (key, label)) in sc.choices.iter().enumerate() {
+        let on = i == sc.selected;
+        let k = key.clone();
+        let mut b = row()
+            .key(format!("choice-{key}"))
+            .role("button")
+            .label(label.clone())
+            .focusable(true)
+            .h(44.0)
+            .px(16.0)
+            .radius(10.0)
+            .center_y()
+            .fill(if on { l.on_lamp } else { l.panel })
+            .border(1.0, if on { l.on_lamp } else { l.line })
+            .on_press(move |s: &mut State| s.answer(&k))
+            .child(
+                text(label.clone())
+                    .font(TextStyle::new(15.0, 550.0))
+                    .color(if on { l.ink } else { l.fg }),
+            );
+        if on {
+            b = b.autofocus();
+        }
+        choices = choices.child(b);
+    }
+    if !sc.choices.is_empty() {
+        card = card.child(choices);
+    }
+
+    match sc.foot {
+        Foot::Choose => {}
+        Foot::Wait => {
+            card = card.child(
+                row()
+                    .key("choice-back")
+                    .role("button")
+                    .label("stop looking")
+                    .focusable(true)
+                    .h(36.0)
+                    .px(14.0)
+                    .radius(8.0)
+                    .center_y()
+                    .border(1.0, l.line)
+                    .on_press(|s: &mut State| s.answer("back"))
+                    .child(text("stop looking").font(type_::LABEL).color(l.fg)),
+            );
+            card = card.child(
+                text("Stopping sends nothing to your pedal.")
+                    .font(type_::LABEL)
+                    .color(l.soft),
+            );
+        }
+        Foot::Busy => {
+            card = card.child(
+                text("Please wait: do not unplug your pedal.")
+                    .font(type_::LABEL)
+                    .color(l.warn),
+            );
+        }
+    }
+
+    col().w_full().h_full().center().fill(l.bg).child(card)
+}
+
+/// Esc goes back, on a screen that asks or one that waits for the pedal.
+fn on_key(s: &mut State, key: &KeyEvent, _: &mut Tx) -> bool {
+    if key.key == Key::Escape && (s.asks || s.screen.foot == Foot::Wait) {
+        s.answer("back");
+        return true;
+    }
+    false
+}
+
+/// Named screens for `Undertone --snap out.png --scene NAME`, which draws a window headless: the copy is the guide's
+/// own, repeated here for pictures only; the window never shows these.
+type Scene = (&'static str, fn(&mut State));
+const SCENES: &[Scene] = &[
+    ("menu", |s| {
+        s.asks = true;
+        s.screen = Screen::new("how can undertone help?", &["Have your pedal and its USB cable ready."]).choices(&[
+            ("rescue", "fix a pedal that will not start"),
+            ("install", "put gamut on my pedal"),
+            ("check", "check my pedal"),
+        ]);
+    }),
+    ("hold", |s| {
+        let mut sc = Screen::new(
+            "hold the three lit buttons",
+            &[
+                "Switch your pedal off. Hold HOME, PUSH and the right",
+                "footswitch, switch it on, and hold until it says RECOVERY.",
+            ],
+        )
+        .pedal();
+        sc.status = Some(Status::Spin("looking for your pedal…".into()));
+        sc.warn = vec!["Hold all three until its screen says RECOVERY.".into()];
+        sc.foot = Foot::Wait;
+        s.screen = sc;
+    }),
+    ("writing", |s| {
+        let mut sc = Screen::new(
+            "fixing your pedal",
+            &[
+                "Unplug your pedal, then plug it back in.",
+                "Then leave the cable alone until undertone finishes.",
+            ],
+        );
+        sc.status = Some(Status::Bar("updating your pedal".into(), 0.42));
+        sc.foot = Foot::Busy;
+        s.screen = sc;
+    }),
+    ("confirm", |s| {
+        s.asks = true;
+        s.screen = Screen::new(
+            "replace the software?",
+            &[
+                "This replaces the software on your pedal.",
+                "A copy of what is on it now is saved first. Continue?",
+            ],
+        )
+        .choices(&[("no", "no, stop here"), ("yes", "yes, replace it")]);
+    }),
+];
+
+fn main() {
+    let exe = match helper::find() {
+        Ok(exe) => exe,
+        Err(e) => {
+            eprintln!("Undertone: {e}");
+            std::process::exit(1);
+        }
+    };
+    let app = App::new(AppSpec::<State> {
+        scenes: SCENES,
+        on_key: Some(on_key),
+        min_size: Some((560.0, 520.0)),
+        ..AppSpec::new("Undertone", (640.0, 600.0), State::default, view)
+    });
+    let handle = app.handle();
+    let (tx, answers) = channel::<Answer>();
+    handle.update(move |s, _| s.answers = Some(tx));
+    let window = handle.clone();
+    std::thread::spawn(move || {
+        let launcher = helper::Undertone::new(exe);
+        let mut show = |event| window.update(move |s, _| s.show(event));
+        let ended = session::control(&launcher, &answers, &mut show);
+        if let Err(e) = ended {
+            eprintln!("Undertone: {e}");
+        }
+        window.quit();
+    });
+    app.run();
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::mpsc::Receiver;
+
+    use rune::{Env, Runtime};
+
+    use super::*;
+
+    fn window(screen: Screen, asks: bool) -> (Runtime<State>, Receiver<Answer>) {
+        let (tx, rx) = channel();
+        let state = State {
+            seq: 9,
+            asks,
+            screen,
+            answers: Some(tx),
+        };
+        let mut rt = Runtime::new(
+            state,
+            view,
+            (640.0, 600.0),
+            Env {
+                system_dark: true,
+                scale: 2.0,
+            },
+        );
+        rt.frame(0.0);
+        (rt, rx)
+    }
+
+    fn tap(rt: &mut Runtime<State>, key: &str) {
+        let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no {key} on the screen"));
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1.0 / 60.0);
+    }
+
+    fn confirm() -> Screen {
+        Screen::new("replace the software?", &["A copy is saved first."])
+            .choices(&[("no", "no, stop here"), ("yes", "yes, replace it")])
+    }
+
+    #[test]
+    fn a_tap_on_a_choice_answers_the_screen_by_its_number_once() {
+        let (mut rt, answers) = window(confirm(), true);
+        tap(&mut rt, "choice-yes");
+        tap(&mut rt, "choice-yes");
+        assert_eq!(answers.try_iter().collect::<Vec<_>>(), [(9, "yes".to_string())]);
+    }
+
+    #[test]
+    fn a_screen_that_only_updates_takes_no_choice() {
+        let mut screen = confirm();
+        screen.foot = Foot::Busy;
+        let (mut rt, answers) = window(screen, false);
+        tap(&mut rt, "choice-yes");
+        assert_eq!(answers.try_iter().count(), 0);
+    }
+
+    #[test]
+    fn the_wait_for_the_pedal_can_be_stopped_and_the_write_cannot() {
+        let mut waiting = Screen::new("fix your pedal", &["Hold the buttons."]).pedal();
+        waiting.status = Some(Status::Spin("looking for your pedal…".into()));
+        waiting.foot = Foot::Wait;
+        let (mut rt, answers) = window(waiting, false);
+        tap(&mut rt, "choice-back");
+        assert_eq!(answers.try_iter().collect::<Vec<_>>(), [(9, "back".to_string())]);
+
+        let mut writing = Screen::new("fixing your pedal", &["Leave the cable alone."]);
+        writing.status = Some(Status::Bar("updating your pedal".into(), 0.4));
+        writing.foot = Foot::Busy;
+        let (mut rt, answers) = window(writing, false);
+        assert!(rt.find("choice-back").is_none(), "no back while the pedal is written");
+        rt.state.answer("back");
+        assert_eq!(answers.try_iter().count(), 0, "not by Esc either");
+    }
+}

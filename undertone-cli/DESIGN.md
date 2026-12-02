@@ -17,6 +17,7 @@ Each release carries the programs, and the installer's Rescue card offers them b
 | --- | --- |
 | `protocol/` | The library `undertone-protocol`: the pedal's protocols, checks and plans, with no USB code and no `unsafe` |
 | `undertone/` | The program: the USB transports, the commands, the guided screens |
+| `app/` | The Undertone app: the guided screens in a window, drawn with Rune ([The app](#the-app)); a workspace of its own |
 | `rust-toolchain.toml` | The pinned Rust release, 1.99.1 |
 | `Cargo.lock` | Every dependency at an exact version |
 
@@ -138,6 +139,40 @@ kept, each with a test:
 14. **Exit codes.** 0 done, 1 a setup problem or a failed transfer, 2 refused by a check, 3 the boot state did not
     appear after the leave, 4 not confirmed, 5 the pedal stayed in the recovery mode, 130 stopped.
 
+## The app
+
+`app/` builds `Undertone.app`, the guided screens in a window instead of a terminal, for people who never open one. It is
+a second program beside `undertone`, in a workspace of its own (`app/Cargo.toml`), so that Rune, the GPU-drawn Rust UI
+framework it uses, never enters the program's build, its lock or its size budget. Rune is pre-release: the app pins a
+revision of its `dev` branch and the patches that revision's own workspace carries.
+
+- **The app never runs as root, and the program is not rewritten.** The window starts `undertone --serve ADDR --token T`
+  (hidden from `--help`). That is the same `Guide` over the same protocol, behind a view that sends each `Screen` as one
+  JSON line and reads the person's choice back (`undertone/src/tui/serve.rs`, the messages in `tui/wire.rs`, a file built
+  into both programs). Every rule below is therefore kept by the code that kept it, and the tests of the rules run
+  through it too.
+- **The password.** The window starts the program as the person first: the menu and the "undertone needs your password"
+  screen are the guide's own. When the guide asks to start again with the chosen task, the program says so in its last
+  message and the window raises the system's dialog (macOS: `osascript` with administrator privileges) to start it as
+  `--serve ... --start TASK`, with SUDO_USER, SUDO_UID and SUDO_GID set so that backups are handed back to the person as
+  they are under `sudo` (rule 2). A closed dialog is told, and nothing was sent to the pedal. The window refuses to start
+  as an administrator a program that other users can write.
+- **The link.** The window listens on `127.0.0.1` and the helper connects out, so nothing but what the window started can
+  answer an administrator's program. The helper says a one-time 128-bit token first; the window closes any other
+  connection and stops listening once the helper is in. The helper takes only a loopback address.
+- **An answer belongs to its screen.** Each screen and each run of a tool has a number, and an answer counts only with that
+  number. A second click on "yes, replace it", or one on a screen that has gone, answers nothing (rule 3). The window
+  stops offering a choice after the first answer.
+- **No back or quit during a write (rule 4).** The window shows no way back while a write is under way, and the helper
+  ignores one that arrives. If the window is closed during a write the helper finishes it; the next screen it would ask
+  ends the guide, with the backup in `~/OpenPocket-rescue`.
+- **Signing.** The app is signed ad hoc, as the terminal program is: macOS asks the person to open it once from
+  System Settings, Privacy & Security. Developer ID signing is not part of this stage.
+
+macOS only for now: Windows and Linux are offered after the app has been tried on a pedal on each. `app/bundle.sh` makes
+the bundle (the window and the program, each joined with `lipo` for both kinds of Mac), and CI builds it and keeps it as
+a workflow artifact; nothing publishes it yet. Nothing here has run on a real pedal.
+
 ## Builds
 
 | Target | Built on | Tests run | Notes |
@@ -244,6 +279,12 @@ unit and the symbols stripped.
   send the same transfers and leave the same flash (`commands.json`, from the same script). The Python goldens
   describe the macOS and Linux route, so the tests set `Ctx.windows` to false and every runner takes that route; the
   Windows route (no install, the "click Cancel" hint, a wait on the boot state only) has no test yet.
+- **The app's link.** `undertone/src/tui/serve_tests.rs` runs the guide on a thread against the simulated pedal and plays
+  the window on a real local connection: a rescue from the menu to the written pedal, the restart for the password, the
+  start after it, a loopback-only address, and a seeded property test (80 runs, random choices, keys no screen offered,
+  stale "yes" answers) that no erase or write reaches the pedal unless "yes, replace it" was chosen in that run.
+  `app/` tests the window's side: the token, the hand-over of answers, the password dialog closed, a hang-up, a tap on a
+  choice, the shell and AppleScript quoting.
 - **The screens.** `undertone/src/tui/tests.rs` composes every screen of the guided flows, and each tool screen with
   each status, in truecolor, 256 and 16 colours, dark, light and unknown themes, Unicode and ASCII, at 62 x 24, 80 x 24
   and 100 x 30, and requires the same rows, styles and escape codes as `undertone_screens.compose` (`frames.json`); the

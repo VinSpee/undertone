@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# The Undertone app: the guided screens in a window, drawn with Rune. It runs as the person, never as root; the program
+# `undertone --serve` does the work as an administrator and sends it each screen (../DESIGN.md, "The app").
+# This is a workspace of its own, so that the pre-release framework never enters the program's build, lock or CI.
+[workspace]
+
+[package]
+name = "undertone-app"
+description = "Undertone: rescue, install or check a BlackBox, in a window"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "GPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "Undertone"
+path = "src/main.rs"
+
+[dependencies]
+# Rune is pre-release and takes no releases: a revision of `dev` (never rewritten), with the patches its own workspace
+# carries, which a dependency's `[patch]` does not pass on. Bump the revision and the patches together.
+rune = { git = "https://github.com/anomalyco/rune", rev = "f3be67ace9631ea95565b5263f7aa7c9dd73cdb4" }
+# the messages shared with the program (src/tui/wire.rs)
+serde_json = "=1.0.154"
+
+# look.rs's own tests, built into the app's test run with it, hash their frames with the protocol library
+[dev-dependencies]
+undertone-protocol = { path = "../protocol" }
+
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "f3be67ace9631ea95565b5263f7aa7c9dd73cdb4" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "f3be67ace9631ea95565b5263f7aa7c9dd73cdb4" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "f3be67ace9631ea95565b5263f7aa7c9dd73cdb4" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "f3be67ace9631ea95565b5263f7aa7c9dd73cdb4" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

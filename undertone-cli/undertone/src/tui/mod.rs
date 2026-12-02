@@ -14,11 +14,15 @@ pub mod guide;
 pub mod look;
 pub mod plain;
 pub mod progress;
+pub mod serve;
+#[cfg(test)]
+mod serve_tests;
 #[cfg(feature = "sim")]
 mod sim;
 pub mod term;
 #[cfg(test)]
 mod tests;
+pub mod wire;
 
 use guide::{Guide, Log, World};
 use look::{Caps, Depth, MIN_COLS, MIN_ROWS, Theme};
@@ -96,6 +100,45 @@ fn world(root: PathBuf, backups: PathBuf, loader: Option<PathBuf>, windows: bool
     }
 }
 
+/// The world the guided screens run in: this computer's pedal bus, or with the `sim` feature and UNDERTONE_SIM a
+/// simulated pedal.
+fn this_world() -> World {
+    let backups = crate::kit::default_backups();
+    #[cfg(feature = "sim")]
+    return sim::world().unwrap_or_else(|| world(crate::kit::root(), backups, None, cfg!(windows)));
+    #[cfg(not(feature = "sim"))]
+    world(crate::kit::root(), backups, None, cfg!(windows))
+}
+
+/// The guided screens for the Undertone app (`undertone --serve`), from `start` ("menu", or the task the app starts
+/// again as an administrator). The app's choices come over `addr`, and the screens end with one `end` message. Returns
+/// the exit code.
+pub fn serve(addr: &str, token: &str, start: &str) -> i32 {
+    let kit = crate::kit::version();
+    let mut view = match serve::ServeView::connect(addr, token, kit) {
+        Ok(view) => view,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return exit::FAILED;
+        }
+    };
+    serve_in(&mut view, this_world(), start)
+}
+
+/// The guided screens in `w`, answered through `view`.
+fn serve_in(view: &mut serve::ServeView, w: World, start: &str) -> i32 {
+    let log = Log::new(Some(w.backups.clone()));
+    let result = Guide::new(view, w, start, log).go();
+    view.end(wire::End {
+        code: result.code,
+        lines: result.lines,
+        backup: result.backup.map(|b| b.display().to_string()),
+        restart: result.restart.map(str::to_string),
+        stopped: result.code == exit::STOPPED,
+    });
+    result.code
+}
+
 /// The guided screens, from `start` ("menu", or the task to go on with after a restart under sudo). Returns the exit
 /// code.
 pub fn main(start: &str) -> i32 {
@@ -107,11 +150,7 @@ pub fn main(start: &str) -> i32 {
     {
         c.theme = term::background().or(c.theme);
     }
-    let backups = crate::kit::default_backups();
-    #[cfg(feature = "sim")]
-    let w = sim::world().unwrap_or_else(|| world(crate::kit::root(), backups.clone(), None, cfg!(windows)));
-    #[cfg(not(feature = "sim"))]
-    let w = world(crate::kit::root(), backups.clone(), None, cfg!(windows));
+    let w = this_world();
     let kit = crate::kit::version();
     let log = Log::new(Some(w.backups.clone()));
     let (result, interrupted) = match caps.map(|c| term::TermView::new(c, kit)) {

@@ -32,6 +32,12 @@ struct Cli {
     /// the task to go on with after a restart under sudo
     #[arg(long, hide = true, value_parser = ["rescue", "install", "check"])]
     start: Option<String>,
+    /// the Undertone app's guided screens: connect to this local address, say the token, and take the app's choices
+    #[arg(long, hide = true, value_name = "ADDR", requires = "token")]
+    serve: Option<String>,
+    /// the one-time token the app gave
+    #[arg(long, hide = true, requires = "serve")]
+    token: Option<String>,
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -153,6 +159,9 @@ fn main() -> ExitCode {
     if cli.version || matches!(cli.command, Some(Command::Version)) {
         println!("undertone, rescue kit {}", kit::version());
         return code(exit::DONE);
+    }
+    if let (Some(addr), Some(token)) = (&cli.serve, &cli.token) {
+        return code(tui::serve(addr, token, cli.start.as_deref().unwrap_or("menu")));
     }
     let Some(command) = cli.command else {
         return code(tui::main(cli.start.as_deref().unwrap_or("menu")));
