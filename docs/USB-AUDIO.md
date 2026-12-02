@@ -41,7 +41,7 @@ is not in the recording.
 
 - A change of an effect's type, of the block order or of the NAM model, a preset change and a save silence the pedal
   for a few milliseconds, as before. The recording has the same silence.
-- The pedal's clock is its own (48 kHz, its real rate not measured yet; 44,117.6 Hz at 44.1 kHz, as the stock
+- The pedal's clock is its own (48,076.9 Hz at 48 kHz, as measured on a BlackBox; 44,117.6 Hz at 44.1 kHz, as the stock
   firmware's). The computer follows it when it records, and the pedal follows the computer when it plays. Nothing drifts apart over time; a recording made by another sound card at
   the same time is not sample-locked to it, as with any two sound cards.
 - USB audio adds up to 1 point of DSP load while the computer records and up to 2 while it also plays (see "Cost"
@@ -77,9 +77,8 @@ So the feature is felucca-bsp's streams switched on, a setting, and the pedal's 
   endpoint 4 OUT, isochronous adaptive, for playback; 16 bit, 2 channels, one packet a millisecond, at the I2S's rate
   only, with no resampler in the audio interrupt: 48 kHz on Gamut, 44.1 kHz on a build that runs there (the stock
   firmware offers 44.1 kHz only). `firmware/px_uaconf.h` sets the packet pattern and the playback step from the clock's
-  rate. At 48 kHz that rate is nominal (48,000 Hz), not measured: 48,019.21 Hz is only an estimate from
-  the old resampler mode's rate, and the real clock must be measured on a pedal (`docs/RATE48-TEST.md`). The 48 kHz
-  rings' margins hold for 500 ppm of clock error either way.
+  rate. At 48 kHz that rate is 48,076.92 Hz, as a BlackBox measured it (`docs/RATE48-TEST.md`). The 48 kHz rings'
+  margins hold for 500 ppm of clock error either way.
 - **The interfaces** are in the order audio control, record stream, playback stream, MIDI
   (`FELUCCA_UAC_MIDI_LAST 1`). felucca-bsp found that macOS 13 to 15 show no audio device when the MIDI interface comes
   before the streams.
@@ -99,8 +98,8 @@ So the feature is felucca-bsp's streams switched on, a setting, and the pedal's 
 
 ### The two clocks
 
-The figures here are 44.1 kHz's; at 48 kHz a packet carries 48 frames, a block is 2.7 ms, and the clock's figure is the
-nominal 48,000 Hz until a pedal measures it. At 44.1 kHz the pedal's sample clock comes from its own crystal:
+The figures here are 44.1 kHz's; at 48 kHz a packet carries 48 frames, and 49 every 13th packet, a block is 2.7 ms,
+and the clock is 48,076.92 Hz (measured on a BlackBox). At 44.1 kHz the pedal's sample clock comes from its own crystal:
 6 MHz / 136 = 44,117.647 Hz. USB's millisecond comes from the computer. They are not locked, so neither side may assume 44.1 frames a millisecond.
 
 - **Record (asynchronous endpoint):** the pedal is the clock. Each packet carries the frames the pedal's clock made in
@@ -210,7 +209,7 @@ code.
   controller and of a computer. It checks the descriptors and the requests with the setting off and on, the switch,
   the recording's level and soft knee, the playback's level, clipping and mute, a playback stream opened again, and
   10 minutes of each stream with the pedal's clock 300 ppm fast and slow against the computer's (at 48 kHz 500 ppm, and
-  with the I2S at 48,019.21 Hz, 400 ppm above the nominal constant): every frame arrives
+  with the I2S at the rate a BlackBox measured, where the packets must follow that clock and not the ring's steering): every frame arrives
   once and in order, and the rings keep 0.6 ms in hand.
 - `tests/test_aorder.c`: the audio callbacks in either order (`firmware/px_aorder.h`): every output block is the sound
   of its own interrupt's guitar block.

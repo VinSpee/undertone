@@ -232,7 +232,8 @@ window (`SFCENC_CON`, `fm1_flash.h`, `ble_vm.h`), not through `0x02xxxxxx`.
   its real rate to be 44 118 Hz (0.04 % above 44 100; **guess**: the audio clock is not an exact 44.1 kHz multiple).
   Gamut's release asks for 48 kHz: it calls the driver's 44.1 kHz case and then sets bit 8 of `0x10014` itself, so it
   never writes `0x119A4`, and only when bit 25 there is already set (`firmware/base/rate.h`, docs/RATE48-TEST.md). The
-  48 kHz family's real rate on the pedal is **not measured yet**.
+  48 kHz family's real rate on a BlackBox is 48,076.92 Hz, 0.16 % above 48,000 (**measured**: Gamut's DIAG line, the
+  guitar's blocks over 10 s against the 24 MHz timer, the same in two starts).
 - **Callback order (read in the driver):** `iis_irq_handler` walks the channels in order and calls the output
   callback for channel 0 (TX), then the input callback for channel 1 (RX), in the same interrupt.
 - **24-bit mode (read in the stock firmware, measured):** set each channel's 24-bit bit (`CON1 |= 1 << (4*ch + 2)`, the

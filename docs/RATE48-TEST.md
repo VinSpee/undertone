@@ -1,8 +1,8 @@
 # Gamut at 48 kHz: the clock and the checks on a pedal
 
 Gamut's release runs at 48 kHz, the rate its factory amps were captured at. It moves the I2S to 48 kHz only when its
-guard allows it, and otherwise runs at 44.1 kHz and says why. The 48 kHz clock's real rate has not been read on a pedal
-yet, so USB audio's clock figure (`UAC_I2S_HZ100` in `firmware/px_uaconf.h`) is the nominal 48,000 Hz until it is.
+guard allows it, and otherwise runs at 44.1 kHz and says why. The 48 kHz clock's real rate, read on a BlackBox, is
+48,076.92 Hz, and USB audio's clock figure (`UAC_I2S_HZ100` in `firmware/px_uaconf.h`) is that rate.
 
 One test build is left: **rate-diag** (`OP_RATE_DIAG`), Gamut at 44.1 kHz as before the switch. The driver sets the
 clock exactly as it did in the 44.1 kHz release; the build reads the clock registers, writes none of them itself, and
@@ -76,7 +76,8 @@ The dry run writes nothing. It must print `dry run ok: would update ... -> Pocke
 - The `log` verdict is PASS: guard PASS, and a rate within 0.5 % of 48 kHz.
 - The pedal did not start in safe mode.
 
-The measured rate is the figure `UAC_I2S_HZ100` waits for: send `rc-clock.json`. If the verdict is FAIL with guard
+The measured rate is the figure `UAC_I2S_HZ100` holds, 48,076.92 Hz on a BlackBox: a rate more than 500 ppm from it
+is a finding, so send `rc-clock.json`. If the verdict is FAIL with guard
 BIT25, the 48 kHz family's source is off on this pedal: it runs at 44.1 kHz, and the rate-diag build below says the
 same without the 48 kHz path.
 
