@@ -30,7 +30,9 @@ typedef struct {
 } nm_hdr_t;
 typedef char nm_hdr_check[sizeof(nm_hdr_t) == NM_HDR ? 1 : -1];
 
-#if OP_BLE_TEST   /* the Bluetooth test image: in the SRAM below the RAM (app.ld .bss_lo); what it holds is checked before use */
+#if OP_BLE_TEST && defined(__PI32V2__)   /* the Bluetooth test image: in the SRAM below the RAM (app.ld .bss_lo); what it
+                                          * holds is checked before use. Only the pedal's linker places it: a host build
+                                          * (tests/edsim.c) keeps it in .bss, and Mach-O refuses the ELF section name */
 static uint8_t nm_stage[NM_BYTES] __attribute__((aligned(4), section(".bss.lo.nm_stage")));
 #else
 static uint8_t nm_stage[NM_BYTES] __attribute__((aligned(4)));
