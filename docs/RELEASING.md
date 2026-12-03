@@ -87,7 +87,7 @@ found a tag without a release, and for a pushed tag.
    pinned release's bytes. It then runs the host tests with the packages built. `node tools/op.mjs kit` builds the rescue kit.
    The job then compares the files on disk with their pins: each pinned firmware's image and packages with its
    `firmware/apps/<name>/release.sha256`, the kit with `rescue/kit.sha256`. STARTER has no pin. Then
-   `node .github/scripts/assets.mjs` assembles the files, with the programs the `program` job built, and the job keeps
+   `node .github/scripts/assets.mjs` assembles the files, with the programs the `program` job and the apps the `app` job built, and the job keeps
    them as the workflow artifact `release-files`.
 3. `release`, the only job of these three that can write: it creates the draft release with those files
    (`node .github/scripts/release.mjs --draft TAG DIR`). It refuses a tag that has a release already, draft or
@@ -103,6 +103,8 @@ The files of a release:
 | `OpenPocket-rescue-kit-<N>.zip` | The rescue kit without M-VAVE's files ([rescue/README.md](../rescue/README.md)) | Not from the release: the site builds its own kit |
 | `undertone-macos`, `undertone-windows-x86_64.exe`, `undertone-linux-x86_64`, `undertone-linux-arm64` | `undertone` as one program for each system ([docs/RESCUE.md](RESCUE.md#undertone-as-one-program)); those the `program` job built | `undertone/` |
 | `undertone-SHA256SUMS` | The SHA-256 of each program; the Rescue card offers the programs it lists | `undertone/SHA256SUMS` |
+| `Undertone-macos.zip`, `Undertone-windows-x86_64.zip`, `Undertone-linux-x86_64.tar.gz` | The Undertone app for each system ([docs/RESCUE.md](RESCUE.md#the-undertone-app)); those the `app` job built, all in the release | `undertone/app/`, only those `undertone-cli/app/offered.txt` names (the systems it was tried on a pedal on) |
+| `undertone-app-SHA256SUMS` | The SHA-256 of each offered app; the Rescue card offers the apps it lists; made only when one is offered | `undertone/app/SHA256SUMS` |
 | `site.sha256` | The checksum list the site serves the release from: one line per file, its SHA-256, its path on the site and its asset name ([site/README.md](../site/README.md)) | |
 | `SHA256SUMS` | The SHA-256 of every other asset, for `sha256sum -c SHA256SUMS` | |
 

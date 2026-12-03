@@ -3,6 +3,7 @@
 //! (`undertone-cli/undertone`): its `Screen` description, drawn here with Rune. This app runs as the person and never as
 //! root; `undertone --serve` does the work and sends each screen (`session.rs`), and the password is asked for by the
 //! system's own dialog when a task needs it (`helper.rs`).
+#![cfg_attr(windows, windows_subsystem = "windows")] // no console window behind the app
 use std::sync::mpsc::{Sender, channel};
 
 use rune::tok::{TextStyle, type_};
@@ -19,7 +20,7 @@ mod helper;
 mod session;
 
 use look::{Foot, INK, Screen, Status, Theme, ground, token_rgb};
-use session::{Answer, Event};
+use session::{Answer, Event, Launcher};
 
 /// The window's state: the screen shown, and where an answer goes.
 struct State {
@@ -344,13 +345,6 @@ const SCENES: &[Scene] = &[
 ];
 
 fn main() {
-    let exe = match helper::find() {
-        Ok(exe) => exe,
-        Err(e) => {
-            eprintln!("Undertone: {e}");
-            std::process::exit(1);
-        }
-    };
     let app = App::new(AppSpec::<State> {
         scenes: SCENES,
         on_key: Some(on_key),
@@ -362,9 +356,12 @@ fn main() {
     handle.update(move |s, _| s.answers = Some(tx));
     let window = handle.clone();
     std::thread::spawn(move || {
-        let launcher = helper::Undertone::new(exe);
+        let launcher: Box<dyn Launcher> = match helper::find() {
+            Ok(exe) => Box::new(helper::Undertone::new(exe)),
+            Err(e) => Box::new(helper::Missing(e)),
+        };
         let mut show = |event| window.update(move |s, _| s.show(event));
-        let ended = session::control(&launcher, &answers, &mut show);
+        let ended = session::control(launcher.as_ref(), &answers, &mut show);
         if let Err(e) = ended {
             eprintln!("Undertone: {e}");
         }

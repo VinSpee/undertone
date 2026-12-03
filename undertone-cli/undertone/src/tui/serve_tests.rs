@@ -15,6 +15,8 @@ const TOKEN: &str = "0123abcd";
 struct Ran {
     /// The title of every screen that asked, in order.
     titles: Vec<String>,
+    /// The last screen that asked.
+    last: Option<Screen>,
     end: End,
     /// The person said "yes" to the "replace the software?" screen of this run.
     said_yes: bool,
@@ -58,7 +60,7 @@ fn drive(
             kit: crate::kit::version().into()
         }
     );
-    let (mut titles, mut said_yes, mut waiting) = (vec![], false, None::<u64>);
+    let (mut titles, mut said_yes, mut waiting, mut last) = (vec![], false, None::<u64>, None);
     let end = loop {
         let Some(line) = lines.next() else {
             panic!("the helper hung up before its end");
@@ -77,6 +79,7 @@ fn drive(
         match Say::from_line(&line).unwrap() {
             Say::Ask(seq, screen) => {
                 titles.push(screen.title.clone());
+                last = Some(screen.clone());
                 for (stale, key) in choose(&screen) {
                     let at = if stale { seq - 1 } else { seq };
                     said_yes |= !stale
@@ -94,6 +97,7 @@ fn drive(
     let (writes, erases, flash_changed) = helper.join().unwrap();
     Ran {
         titles,
+        last,
         end,
         said_yes,
         writes,
@@ -104,9 +108,16 @@ fn drive(
 
 fn keys(script: &'static [&'static str]) -> impl FnMut(&Screen) -> Vec<(bool, String)> {
     let mut at = 0;
-    move |_| {
+    move |screen| {
         at += 1;
-        vec![(false, script[at - 1].to_string())]
+        let key = script[at - 1];
+        assert!(
+            screen.choices.iter().any(|(k, _)| k == key),
+            "`{key}` is not a choice of `{}`: {:?}",
+            screen.title,
+            screen.choices
+        );
+        vec![(false, key.to_string())]
     }
 }
 
@@ -156,6 +167,29 @@ fn a_task_that_needs_the_password_ends_with_a_restart_for_the_app_to_raise() {
 }
 
 #[test]
+fn on_windows_the_app_asks_for_the_permission_and_raises_it_itself() {
+    let ran = drive(
+        "serve-windows",
+        Flow {
+            password: true,
+            windows: true,
+            ..flow(on_v23(), &[], &[])
+        },
+        "menu",
+        keys(&["check", "go", "go"]),
+    );
+    let asked = ran.last.unwrap();
+    assert_eq!(asked.title, "undertone needs your permission");
+    assert!(
+        asked.lines.iter().all(|l| super::look::width(l) <= super::look::WIDTH),
+        "a line wraps: {:?}",
+        asked.lines
+    );
+    assert_eq!(ran.end.restart.as_deref(), Some("check"));
+    assert!(!ran.flash_changed && ran.writes == 0 && ran.erases == 0);
+}
+
+#[test]
 fn a_start_after_the_password_goes_straight_to_the_task() {
     let ran = drive("serve-start", flow(on_v23(), &[R], &[]), "check", keys(&["done"]));
     assert_eq!(ran.titles, ["your pedal is checked"].map(String::from));
@@ -191,7 +225,8 @@ impl Lcg {
 
 /// Rule (undertone-cli/DESIGN.md, "An explicit answer before any write"): no erase or write reaches the pedal unless the
 /// person chose "yes, replace it" in this run. The app here answers at random: any key a screen offers, back, quit,
-/// "yes" on a screen that does not offer it, and, often, a second "yes" sent as an answer to the screen before.
+/// "yes" on a screen that does not offer it, and, often, a second "yes" sent as an answer to the screen before. It holds
+/// on the Windows route too, where the app raises the right itself.
 #[test]
 fn no_erase_or_write_reaches_the_pedal_unless_yes_was_chosen_in_this_run() {
     let mut rng = Lcg(0x5EED);
@@ -200,11 +235,15 @@ fn no_erase_or_write_reaches_the_pedal_unless_yes_was_chosen_in_this_run() {
         let mut asked = 0;
         let ran = drive(
             "serve-property",
-            flow(
-                if run % 2 == 0 { dark() } else { on_v23() },
-                &[if run % 2 == 0 { U } else { R }; 8],
-                &[],
-            ),
+            Flow {
+                // one run in four is on a Windows computer, whose route refuses an install and waits on the boot state only
+                windows: run % 4 == 3,
+                ..flow(
+                    if run % 2 == 0 { dark() } else { on_v23() },
+                    &[if run % 2 == 0 { U } else { R }; 8],
+                    &[],
+                )
+            },
             "menu",
             |screen| {
                 asked += 1;

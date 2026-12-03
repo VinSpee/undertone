@@ -3384,6 +3384,7 @@ dependencies = [
 name = "undertone-app"
 version = "0.1.0"
 dependencies = [
+ "getrandom",
  "rune",
  "serde_json",
  "undertone-protocol",

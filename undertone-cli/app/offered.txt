@@ -1,0 +1,7 @@
+# The Undertone app files the installer's Rescue card offers: one release asset a line, added by the owner after
+# trying the app on a pedal on that system (undertone-cli/DESIGN.md, "The app"). Every file the release builds is an
+# asset of it; the site serves only these. None has been tried on a pedal yet.
+#
+# Undertone-macos.zip
+# Undertone-windows-x86_64.zip
+# Undertone-linux-x86_64.tar.gz

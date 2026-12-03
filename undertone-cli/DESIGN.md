@@ -153,10 +153,17 @@ revision of its `dev` branch and the patches that revision's own workspace carri
   through it too.
 - **The password.** The window starts the program as the person first: the menu and the "undertone needs your password"
   screen are the guide's own. When the guide asks to start again with the chosen task, the program says so in its last
-  message and the window raises the system's dialog (macOS: `osascript` with administrator privileges) to start it as
-  `--serve ... --start TASK`, with SUDO_USER, SUDO_UID and SUDO_GID set so that backups are handed back to the person as
-  they are under `sudo` (rule 2). A closed dialog is told, and nothing was sent to the pedal. The window refuses to start
-  as an administrator a program that other users can write.
+  message and the window raises the system's own dialog to start it as `--serve ... --start TASK`: on macOS
+  `osascript` with administrator privileges, on Linux `pkexec` (it needs the polkit agent that a desktop session runs),
+  on Windows User Account Control, through PowerShell's `Start-Process -Verb RunAs` (the script goes in as an encoded
+  command, so no quoting can change it). On macOS and Linux the program gets SUDO_USER, SUDO_UID and SUDO_GID, so that
+  backups are handed back to the person as they are under `sudo` (rule 2); on Windows, where the administrator may be
+  another account, it gets `--backups`, the person's own `OpenPocket-rescue` folder. A closed dialog is told (macOS
+  `-128`, `pkexec` exit 126, UAC's 1223), and nothing was sent to the pedal; so is a program that could not be started.
+  On Windows the guide's own screen is "undertone needs your permission" in place of the one for a terminal, which can
+  only tell the person how to open an administrator's prompt. On macOS and Linux the window refuses to start as an
+  administrator a program that other users can write or that belongs to a user other than the person or root. On
+  Windows it has no such check: the person unpacks the folder where they choose, and UAC names the file it starts.
 - **The link.** The window listens on `127.0.0.1` and the helper connects out, so nothing but what the window started can
   answer an administrator's program. The helper says a one-time 128-bit token first; the window closes any other
   connection and stops listening once the helper is in. The helper takes only a loopback address.
@@ -169,9 +176,15 @@ revision of its `dev` branch and the patches that revision's own workspace carri
 - **Signing.** The app is signed ad hoc, as the terminal program is: macOS asks the person to open it once from
   System Settings, Privacy & Security. Developer ID signing is not part of this stage.
 
-macOS only for now: Windows and Linux are offered after the app has been tried on a pedal on each. `app/bundle.sh` makes
-the bundle (the window and the program, each joined with `lipo` for both kinds of Mac), and CI builds it and keeps it as
-a workflow artifact; nothing publishes it yet. Nothing here has run on a real pedal.
+The app comes for each system as a folder with the window and the program beside it: `Undertone.app` on a Mac
+(`app/bundle.sh`, the window and the program each joined with `lipo` for both kinds of Mac), `Undertone/` with
+`Undertone.exe` and `undertone-helper.exe` on Windows, and `Undertone/` with `Undertone` and `undertone-helper` on Linux
+(`app/package.sh`; the program is the static musl one, the window is built on Ubuntu 24.04 and needs its glibc or a
+newer one, and a Vulkan driver). The helper is not named `undertone` there because Windows' disks do not tell it from
+`Undertone`. CI builds each (jobs `app`, `app-linux`, `app-windows`) and keeps it as a workflow artifact; the release
+workflow's `app` job puts each in the release. The installer's Rescue card offers a system's app only when
+`app/offered.txt` names it, which the owner does after trying the app on a pedal on that system; none is offered yet.
+Windows runs the guide's Windows route, which still refuses an install (below). Nothing here has run on a real pedal.
 
 ## Builds
 

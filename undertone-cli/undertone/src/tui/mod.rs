@@ -112,8 +112,8 @@ fn this_world() -> World {
 
 /// The guided screens for the Undertone app (`undertone --serve`), from `start` ("menu", or the task the app starts
 /// again as an administrator). The app's choices come over `addr`, and the screens end with one `end` message. Returns
-/// the exit code.
-pub fn serve(addr: &str, token: &str, start: &str) -> i32 {
+/// the exit code. `backups` is where the person's backups go, when the app says (see `--backups`).
+pub fn serve(addr: &str, token: &str, start: &str, backups: Option<std::path::PathBuf>) -> i32 {
     let kit = crate::kit::version();
     let mut view = match serve::ServeView::connect(addr, token, kit) {
         Ok(view) => view,
@@ -122,7 +122,11 @@ pub fn serve(addr: &str, token: &str, start: &str) -> i32 {
             return exit::FAILED;
         }
     };
-    serve_in(&mut view, this_world(), start)
+    let mut world = this_world();
+    if let Some(folder) = backups {
+        world.backups = folder;
+    }
+    serve_in(&mut view, world, start)
 }
 
 /// The guided screens in `w`, answered through `view`.

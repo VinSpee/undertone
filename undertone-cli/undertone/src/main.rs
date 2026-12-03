@@ -38,6 +38,9 @@ struct Cli {
     /// the one-time token the app gave
     #[arg(long, hide = true, requires = "serve")]
     token: Option<String>,
+    /// where the app keeps the person's backups: an administrator's own folder is not theirs (Windows, UAC)
+    #[arg(long, hide = true, requires = "serve", value_name = "DIR")]
+    backups: Option<PathBuf>,
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -161,7 +164,12 @@ fn main() -> ExitCode {
         return code(exit::DONE);
     }
     if let (Some(addr), Some(token)) = (&cli.serve, &cli.token) {
-        return code(tui::serve(addr, token, cli.start.as_deref().unwrap_or("menu")));
+        return code(tui::serve(
+            addr,
+            token,
+            cli.start.as_deref().unwrap_or("menu"),
+            cli.backups,
+        ));
     }
     let Some(command) = cli.command else {
         return code(tui::main(cli.start.as_deref().unwrap_or("menu")));
@@ -214,4 +222,25 @@ fn main() -> ExitCode {
         Command::Check { .. } => commands::cmd_check(&mut ctx),
         Command::Version => exit::DONE,
     })
+}
+
+#[cfg(test)]
+mod cli_tests {
+    use super::Cli;
+    use clap::Parser;
+
+    #[test]
+    fn the_app_names_the_folder_of_the_backups_for_its_helper_only() {
+        let app = Cli::try_parse_from([
+            "undertone",
+            "--serve",
+            "127.0.0.1:1",
+            "--token",
+            "t",
+            "--backups",
+            "/home/ana",
+        ]);
+        assert_eq!(app.unwrap().backups.unwrap().to_str(), Some("/home/ana"));
+        assert!(Cli::try_parse_from(["undertone", "--backups", "/home/ana", "check"]).is_err());
+    }
 }
