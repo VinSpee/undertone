@@ -7,7 +7,7 @@
 use std::sync::mpsc::{Sender, channel};
 
 use rune::tok::{TextStyle, type_};
-use rune::{App, AppSpec, Color, Cx, El, Key, KeyEvent, Tx, col, el, row, text};
+use rune::{App, AppHandle, AppSpec, Color, Cx, El, Key, KeyEvent, Tx, col, el, row, text};
 
 // The look and the messages are the program's own files, built into both.
 #[path = "../../undertone/src/tui/look.rs"]
@@ -16,8 +16,14 @@ mod look;
 #[path = "../../undertone/src/tui/wire.rs"]
 mod wire;
 
+#[path = "../../undertone/src/midi.rs"]
+mod midi;
+
+mod edit;
+mod editwork;
 mod helper;
 mod pedal;
+mod sample;
 mod session;
 
 use look::{Foot, INK, Screen, Status, Theme, ground, token_rgb};
@@ -35,6 +41,9 @@ struct State {
     /// What the pedal is, for the status bar, and where a new look is asked for.
     pedal: Pedal,
     looks: Option<Sender<()>>,
+    /// The editor, while it is open; the pedal's MIDI ports belong to it then, so no look is made.
+    edit: Option<edit::Edit>,
+    handle: Option<AppHandle<State>>,
 }
 
 impl Default for State {
@@ -46,6 +55,8 @@ impl Default for State {
             answers: None,
             pedal: Pedal::Looking,
             looks: None,
+            edit: None,
+            handle: None,
         }
     }
 }
@@ -57,12 +68,43 @@ impl State {
 
     /// The person asked to look at the pedal again. Not while a write is under way: the pedal's MIDI ports are in use.
     fn look_again(&mut self) {
-        if self.screen.foot == Foot::Busy {
+        if self.screen.foot == Foot::Busy || self.edit.is_some() {
             return;
         }
         if let Some(tx) = &self.looks {
             self.pedal = Pedal::Looking;
             let _ = tx.send(());
+        }
+    }
+
+    /// Opens the editor: a thread of its own holds the pedal's MIDI ports and does what the window asks one request at a
+    /// time (`editwork.rs`).
+    fn open_editor(&mut self) {
+        let Some(handle) = self.handle.clone() else { return };
+        if self.edit.is_some() || self.screen.foot == Foot::Busy {
+            return;
+        }
+        let (to, rx) = channel::<editwork::Cmd>();
+        self.edit = Some(edit::Edit::new(to));
+        std::thread::spawn(move || {
+            let mut ports = midi::system();
+            let mut say = |u: editwork::Update| handle.update(move |s, _| s.editor_says(u));
+            editwork::run(&rx, &mut say, &mut *ports);
+        });
+    }
+
+    fn editor_says(&mut self, u: editwork::Update) {
+        if let Some(e) = &mut self.edit {
+            e.apply(u);
+        }
+    }
+
+    fn close_editor(&mut self) {
+        if let Some(e) = self.edit.take() {
+            let _ = e.to.send(editwork::Cmd::Close);
+            // the pedal's ports are free again once the editor's thread ends; the look waits for them
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            self.look_again();
         }
     }
 
@@ -196,6 +238,13 @@ fn status(l: &Look, status: &Status) -> El {
 
 fn view(s: &State, cx: &mut Cx<State>) -> El {
     let l = look(cx.system_dark());
+    if let Some(e) = &s.edit {
+        return edit::view(&l, e).on_drop_files(|s: &mut State, files, _| {
+            if let Some(e) = &mut s.edit {
+                e.files(files);
+            }
+        });
+    }
     let sc = &s.screen;
 
     let brand = row()
@@ -237,6 +286,24 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
                 .on_press(|s: &mut State| s.look_again())
                 .child(text("look again").font(type_::LABEL).color(l.fg)),
         );
+    let bar = if matches!(s.pedal, Pedal::Gamut(_)) && sc.foot == Foot::Choose {
+        bar.child(
+            row()
+                .key("edit-my-sound")
+                .role("button")
+                .label("edit my sound")
+                .focusable(true)
+                .h(28.0)
+                .px(10.0)
+                .radius(6.0)
+                .center_y()
+                .fill(l.on_lamp)
+                .on_press(|s: &mut State| s.open_editor())
+                .child(text("edit my sound").font(type_::LABEL).color(l.ink)),
+        )
+    } else {
+        bar
+    };
 
     let mut title = row().gap(10.0).center_y();
     if sc.problem {
@@ -339,6 +406,18 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
 
 /// Esc goes back, on a screen that asks or one that waits for the pedal.
 fn on_key(s: &mut State, key: &KeyEvent, _: &mut Tx) -> bool {
+    if let Some(e) = &mut s.edit {
+        if key.key == Key::Escape {
+            if e.asking.is_some() {
+                e.asking = None;
+                let _ = e.to.send(editwork::Cmd::Cancel);
+            } else {
+                s.close_editor();
+            }
+            return true;
+        }
+        return false;
+    }
     if key.key == Key::Escape && (s.asks || s.screen.foot == Foot::Wait) {
         s.answer("back");
         return true;
@@ -349,7 +428,38 @@ fn on_key(s: &mut State, key: &KeyEvent, _: &mut Tx) -> bool {
 /// Named screens for `Undertone --snap out.png --scene NAME`, which draws a window headless: the copy is the guide's
 /// own, repeated here for pictures only; the window never shows these.
 type Scene = (&'static str, fn(&mut State));
+/// The editor on the sample pedal (`sample.rs`), on a tab.
+fn editing(s: &mut State, tab: edit::Tab, more: impl FnOnce(&mut edit::Edit)) {
+    let mut e = edit::Edit::new(channel().0);
+    e.tab = tab;
+    let v = sample::view();
+    e.name = rune::TextEdit::new(v.state.preset.name.clone());
+    e.view = Some(v);
+    e.stage = edit::Stage::Ready;
+    more(&mut e);
+    s.edit = Some(e);
+}
+
 const SCENES: &[Scene] = &[
+    ("edit-sound", |s| editing(s, edit::Tab::Sound, |_| {})),
+    ("edit-presets", |s| editing(s, edit::Tab::Presets, |_| {})),
+    ("edit-models", |s| editing(s, edit::Tab::Models, |_| {})),
+    ("edit-midi", |s| editing(s, edit::Tab::Midi, |_| {})),
+    ("edit-asking", |s| {
+        editing(s, edit::Tab::Presets, |e| {
+            e.asking = Some((
+                undertone_editor::session::Write::Save(3),
+                "This replaces sound 04, “AMBIENT”, which is still the factory sound, with the sound on the pedal now."
+                    .into(),
+            ))
+        })
+    }),
+    ("edit-opening", |s| {
+        editing(s, edit::Tab::Sound, |e| {
+            e.view = None;
+            e.stage = edit::Stage::Opening(0.4);
+        })
+    }),
     ("menu", |s| {
         s.asks = true;
         s.screen = Screen::new("how can undertone help?", &["Have your pedal and its USB cable ready."]).choices(&[
@@ -428,6 +538,8 @@ fn main() {
         ..AppSpec::new("Undertone", (640.0, 600.0), State::default, view)
     });
     let handle = app.handle();
+    let own = handle.clone();
+    handle.update(move |s, _| s.handle = Some(own));
     let (tx, answers) = channel::<Answer>();
     handle.update(move |s, _| s.answers = Some(tx));
     // the first look is at once; a later one when the person asks
@@ -560,5 +672,112 @@ mod tests {
         assert!(rt.find("choice-back").is_none(), "no back while the pedal is written");
         rt.state.answer("back");
         assert_eq!(answers.try_iter().count(), 0, "not by Esc either");
+    }
+
+    fn editor_window() -> (Runtime<State>, std::sync::mpsc::Receiver<editwork::Cmd>) {
+        let (to, rx) = channel();
+        let mut s = State::default();
+        editing(&mut s, edit::Tab::Sound, |e| {
+            if let Some(v) = &mut e.view {
+                v.state.focus = 0;
+            }
+        });
+        s.edit.as_mut().expect("editor open").to = to;
+        s.screen = Screen::new("how can undertone help?", &[]);
+        let mut rt = Runtime::new(
+            s,
+            view,
+            (640.0, 600.0),
+            Env {
+                system_dark: true,
+                scale: 2.0,
+            },
+        );
+        rt.frame(0.0);
+        (rt, rx)
+    }
+
+    #[test]
+    fn a_setting_stepped_is_shown_at_once_and_sent_to_the_pedal() {
+        let (mut rt, sent) = editor_window();
+        tap(&mut rt, "more-0-1");
+        let shown = rt
+            .state
+            .edit
+            .as_ref()
+            .and_then(|e| e.view.as_ref())
+            .map(|v| v.state.preset.p[0][1]);
+        assert_eq!(shown, Some(34), "the sample's setting is 33");
+        let cmds: Vec<_> = sent.try_iter().collect();
+        assert!(matches!(cmds.as_slice(), [editwork::Cmd::Param(0, 1, 34)]), "{cmds:?}");
+    }
+
+    #[test]
+    fn saving_a_sound_asks_first_and_only_the_yes_on_the_card_writes() {
+        use undertone_editor::session::Write;
+        let (mut rt, sent) = editor_window();
+        tap(&mut rt, "save-here");
+        assert!(matches!(
+            sent.try_iter().collect::<Vec<_>>().as_slice(),
+            [editwork::Cmd::Ask(Write::Save(0))]
+        ));
+        // the worker answers with the question; the window shows it and nothing is written yet
+        rt.update(|s, _| {
+            s.editor_says(editwork::Update::Asking(
+                Write::Save(0),
+                "This replaces sound 01.".into(),
+            ))
+        });
+        rt.frame(1.0 / 60.0);
+        assert!(rt.find("asking").is_some());
+        tap(&mut rt, "ask-no");
+        assert!(matches!(
+            sent.try_iter().collect::<Vec<_>>().as_slice(),
+            [editwork::Cmd::Cancel]
+        ));
+        rt.update(|s, _| {
+            s.editor_says(editwork::Update::Asking(
+                Write::Save(0),
+                "This replaces sound 01.".into(),
+            ))
+        });
+        rt.frame(1.0 / 60.0);
+        tap(&mut rt, "ask-yes");
+        assert!(matches!(
+            sent.try_iter().collect::<Vec<_>>().as_slice(),
+            [editwork::Cmd::Yes(Write::Save(0))]
+        ));
+        assert!(rt.state.edit.as_ref().is_some_and(|e| e.asking.is_none()));
+    }
+
+    #[test]
+    fn playing_another_sound_with_unsaved_changes_asks_before_dropping_them() {
+        let (mut rt, sent) = editor_window();
+        tap(&mut rt, "tab-presets");
+        tap(&mut rt, "play-3");
+        assert_eq!(
+            sent.try_iter().count(),
+            0,
+            "the changes are not dropped before the person agrees"
+        );
+        tap(&mut rt, "leave-yes");
+        assert!(matches!(
+            sent.try_iter().collect::<Vec<_>>().as_slice(),
+            [editwork::Cmd::Select(3)]
+        ));
+    }
+
+    #[test]
+    fn leaving_the_editor_frees_the_pedal_and_the_guide_looks_again() {
+        let (mut rt, sent) = editor_window();
+        let (looks, asked) = channel();
+        rt.update(|s, _| s.looks = Some(looks));
+        tap(&mut rt, "edit-back");
+        assert!(rt.state.edit.is_none());
+        assert!(matches!(
+            sent.try_iter().collect::<Vec<_>>().as_slice(),
+            [editwork::Cmd::Close]
+        ));
+        assert_eq!(asked.try_iter().count(), 1);
     }
 }
