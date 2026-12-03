@@ -81,7 +81,9 @@ found a tag without a release, and for a pushed tag.
 
 1. `program`, with read access only: it builds `undertone` as one program (`undertone-cli/`) for each system, one Mac
    program for both kinds of Mac, and keeps each as a workflow artifact. A system whose build does not finish, for
-   example when GitHub has no macOS runner free, is left out of the release, and the release goes on without it.
+   example when GitHub has no macOS runner free, is left out of the release, and the release goes on without it. The
+   Mac program and app are built on an Intel runner, which cross-builds the Apple silicon half, because GitHub often
+   starts no hosted Apple silicon runner for a job.
 2. `files`, with read access only: it checks out the tag and builds as the `build` workflow does. `node tools/op.mjs
    all` builds Gamut and every app of `firmware/apps`; a firmware with a pin fails when its packages are not the
    pinned release's bytes. It then runs the host tests with the packages built. `node tools/op.mjs kit` builds the rescue kit.

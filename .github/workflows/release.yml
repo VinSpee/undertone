@@ -57,9 +57,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # The Mac is an Intel runner, as in the undertone-cli workflow: GitHub has too few hosted Apple silicon runners,
+        # and a job for one is often never started and is cancelled after 15 minutes, which would leave the Mac out.
         include:
           # one program for both kinds of Mac (lipo), and one per other system; the names are the release's assets
-          - { os: macos-15, targets: "aarch64-apple-darwin x86_64-apple-darwin", asset: undertone-macos }
+          - { os: macos-15-intel, targets: "aarch64-apple-darwin x86_64-apple-darwin", asset: undertone-macos }
           - { os: ubuntu-24.04, targets: x86_64-unknown-linux-musl, asset: undertone-linux-x86_64 }
           - { os: ubuntu-24.04-arm, targets: aarch64-unknown-linux-musl, asset: undertone-linux-arm64 }
           - { os: windows-2025, targets: x86_64-pc-windows-msvc, asset: undertone-windows-x86_64.exe }
@@ -114,7 +116,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, system: macos }
+          - { os: macos-15-intel, system: macos }   # Intel, as in `program`
           - { os: ubuntu-24.04, system: linux }
           - { os: windows-2025, system: windows }
     name: app (${{ matrix.system }})

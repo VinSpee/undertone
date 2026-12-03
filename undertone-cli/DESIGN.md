@@ -258,16 +258,18 @@ the one place that knows `midir`.
 
 | Target | Built on | Tests run | Notes |
 | --- | --- | --- | --- |
-| `aarch64-apple-darwin` | macOS 15, Apple silicon | yes | libusb built in; links only macOS's own frameworks |
-| `x86_64-apple-darwin` | macOS 15, Apple silicon | no | cross-built; the runner cannot run it |
+| `aarch64-apple-darwin` | macOS 15, Intel | no | cross-built; the runner cannot run it |
+| `x86_64-apple-darwin` | macOS 15, Intel | yes | libusb built in; links only macOS's own frameworks |
 | `x86_64-unknown-linux-musl` | Ubuntu 24.04, x86_64 | yes | static: runs on any distribution |
 | `aarch64-unknown-linux-musl` | Ubuntu 24.04, arm64 | yes | static |
 | `x86_64-pc-windows-msvc` | Windows Server 2025 | yes | the C runtime linked in (`.cargo/config.toml`) |
 
 `.github/workflows/undertone-cli.yml` runs on a pull request or a push to main that touches this folder, and by hand.
 It checks the format and clippy once, then builds each target natively on its own runner, runs the tests where the
-runner can, builds the release program, and fails when it is over the size budget or, on Linux, not static. Locally,
-build only for this computer: `cargo test` and `cargo build --release` in this folder.
+runner can, builds the release program, and fails when it is over the size budget or, on Linux, not static. The Macs
+are Intel runners, in this workflow and in the release's: GitHub often starts no hosted Apple silicon runner for a job,
+and cancels it after 15 minutes. Locally, build only for this computer: `cargo test` and `cargo build --release` in
+this folder.
 
 Linux uses musl so that one file runs on every distribution. libusb's Linux code needs four kernel headers that musl's
 compiler does not see (`linux/types.h`, `linux/netlink.h`, `linux/magic.h`, `asm/types.h`); CI adds the runner's
