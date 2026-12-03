@@ -1,7 +1,7 @@
 name: undertone-cli
 # The Rust undertone (undertone-cli/DESIGN.md): the format and lint checks, then on each target of the matrix the tests
 # where the runner can run them, a release build and its size against the budget; and the Undertone app (undertone-cli/app/),
-# built universal for macOS with the program it starts. It never publishes anything.
+# built universal for macOS, for Windows and for Linux with the program it starts. It never publishes anything.
 on:
   pull_request:
     paths: &paths
@@ -141,4 +141,96 @@ jobs:
         with:
           name: Undertone-macos
           path: ${{ runner.temp }}/dist/Undertone-macos.zip
+          if-no-files-found: error
+
+  # The same app for Linux (the program it starts is the static musl one, as in `build`; the window is glibc) and for
+  # Windows: each packed as the release packs it (app/package.sh), and kept as a workflow artifact for a pedal test.
+  app-linux:
+    name: app (Undertone for Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The toolchain of rust-toolchain.toml and the static target
+        run: rustup toolchain install && rustup target add x86_64-unknown-linux-musl
+      - name: The libraries the window needs, musl for the program, and a software Vulkan to draw a screen without a GPU
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q musl-tools pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libvulkan-dev mesa-vulkan-drivers
+          kh="$RUNNER_TEMP/kernel-headers" && mkdir -p "$kh"
+          ln -s /usr/include/linux /usr/include/asm-generic "/usr/include/$(uname -m)-linux-gnu/asm" "$kh/"
+          {
+            echo "CC_x86_64_unknown_linux_musl=musl-gcc"
+            echo "CFLAGS_x86_64_unknown_linux_musl=-idirafter $kh"
+            echo "LIBUDEV_NO_PKG_CONFIG=1"
+          } >> "$GITHUB_ENV"
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684   # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            undertone-cli/app/target
+            undertone-cli/target
+          key: undertone-app-${{ runner.os }}-${{ hashFiles('undertone-cli/app/Cargo.lock', 'undertone-cli/Cargo.lock', 'undertone-cli/rust-toolchain.toml') }}
+          restore-keys: undertone-app-${{ runner.os }}-
+      - name: Format, lint and test the app
+        working-directory: undertone-cli/app
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: The program and the window
+        run: |
+          cargo build --locked --release --target x86_64-unknown-linux-musl
+          (cd app && cargo build --locked --release --target x86_64-unknown-linux-gnu)
+      - name: Packed, with the program beside the window
+        run: |
+          app/package.sh linux "$RUNNER_TEMP/dist" x86_64-unknown-linux-gnu x86_64-unknown-linux-musl | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir "$RUNNER_TEMP/unpacked" && tar -xzf "$RUNNER_TEMP/dist/Undertone-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          "$RUNNER_TEMP/unpacked/Undertone/undertone-helper" version
+          file "$RUNNER_TEMP/unpacked/Undertone/undertone-helper" | grep -q static
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: Undertone-linux
+          path: ${{ runner.temp }}/dist/Undertone-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  app-windows:
+    name: app (Undertone for Windows)
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684   # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            undertone-cli/app/target
+            undertone-cli/target
+          key: undertone-app-${{ runner.os }}-${{ hashFiles('undertone-cli/app/Cargo.lock', 'undertone-cli/Cargo.lock', 'undertone-cli/rust-toolchain.toml') }}
+          restore-keys: undertone-app-${{ runner.os }}-
+      - name: Format, lint and test the app (the test of the UAC script runs it for real: the runner is an administrator)
+        working-directory: undertone-cli/app
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: The program and the window
+        run: |
+          cargo build --locked --release --target x86_64-pc-windows-msvc
+          (cd app && cargo build --locked --release --target x86_64-pc-windows-msvc)
+      - name: Packed, with the program beside the window
+        run: |
+          app/package.sh windows "$RUNNER_TEMP/dist" x86_64-pc-windows-msvc x86_64-pc-windows-msvc 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          "$RUNNER_TEMP/dist/Undertone/undertone-helper.exe" version
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: Undertone-windows
+          path: ${{ runner.temp }}/dist/Undertone-windows-x86_64.zip
           if-no-files-found: error

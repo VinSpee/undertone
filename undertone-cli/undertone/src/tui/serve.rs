@@ -102,6 +102,11 @@ impl ServeView {
 }
 
 impl View for ServeView {
+    /// The app raises the system's own dialog and starts this program again with `--start`.
+    fn elevates(&self) -> bool {
+        true
+    }
+
     fn resume_note(&mut self, note: Vec<String>) {
         self.note = note;
     }

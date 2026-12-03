@@ -23,6 +23,8 @@ path = "src/main.rs"
 rune = { git = "https://github.com/anomalyco/rune", rev = "f3be67ace9631ea95565b5263f7aa7c9dd73cdb4" }
 # the messages shared with the program (src/tui/wire.rs)
 serde_json = "=1.0.154"
+# the one-time token of the link to the helper, from the system
+getrandom = "=0.4.3"
 
 # look.rs's own tests, built into the app's test run with it, hash their frames with the protocol library
 [dev-dependencies]

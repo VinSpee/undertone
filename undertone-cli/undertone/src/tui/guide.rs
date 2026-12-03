@@ -65,6 +65,11 @@ pub trait View {
     fn work(&mut self, screen: &Screen, job: WorkFn, log: &mut Log, write: bool, hint: &[String]) -> Outcome;
     /// What to tell the person if the program ends during the coming run.
     fn resume_note(&mut self, _note: Vec<String>) {}
+    /// The view starts the program again as an administrator when the guide asks for it, which Windows has no sudo
+    /// for: only the Undertone app does, and a terminal there tells the person how to open an administrator's prompt.
+    fn elevates(&self) -> bool {
+        false
+    }
 }
 
 /// The raw lines of every tool run, in a file beside the backups.
@@ -342,7 +347,7 @@ impl<'v> Guide<'v> {
     }
 
     fn need_admin(&mut self) -> Option<State> {
-        if self.w.windows {
+        if self.w.windows && !self.view.elevates() {
             let screen = Screen::new(
                 "open undertone as administrator",
                 &[
@@ -354,19 +359,30 @@ impl<'v> Guide<'v> {
             .problem();
             return self.choose(screen, &[("done", None), ("back", Some(State::Menu))]);
         }
-        let screen = Screen::new(
-            "undertone needs your password",
-            &[
-                "Next, your computer asks for the password you log in with.",
-                "Type it and press Enter. Nothing shows while you type.",
-            ],
-        )
+        let screen = if self.w.windows {
+            Screen::new(
+                "undertone needs your permission",
+                &[
+                    "Next, Windows asks if undertone may make changes",
+                    "to this computer. Choose Yes. It may ask for an",
+                    "administrator's password.",
+                ],
+            )
+        } else {
+            Screen::new(
+                "undertone needs your password",
+                &[
+                    "Next, your computer asks for the password you log in with.",
+                    "Type it and press Enter. Nothing shows while you type.",
+                ],
+            )
+        }
         .choices(&[("go", "continue"), ("back", "back")]);
         let key = self.view.ask(&screen);
         if key != "go" {
             return if key == "back" { Some(State::Menu) } else { None };
         }
-        self.result.restart = self.kind; // the program starts again under sudo, at this task
+        self.result.restart = self.kind; // the program starts again as an administrator, at this task
         None
     }
 

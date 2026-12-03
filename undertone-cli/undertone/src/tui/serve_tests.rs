@@ -15,6 +15,8 @@ const TOKEN: &str = "0123abcd";
 struct Ran {
     /// The title of every screen that asked, in order.
     titles: Vec<String>,
+    /// The last screen that asked.
+    last: Option<Screen>,
     end: End,
     /// The person said "yes" to the "replace the software?" screen of this run.
     said_yes: bool,
@@ -58,7 +60,7 @@ fn drive(
             kit: crate::kit::version().into()
         }
     );
-    let (mut titles, mut said_yes, mut waiting) = (vec![], false, None::<u64>);
+    let (mut titles, mut said_yes, mut waiting, mut last) = (vec![], false, None::<u64>, None);
     let end = loop {
         let Some(line) = lines.next() else {
             panic!("the helper hung up before its end");
@@ -77,6 +79,7 @@ fn drive(
         match Say::from_line(&line).unwrap() {
             Say::Ask(seq, screen) => {
                 titles.push(screen.title.clone());
+                last = Some(screen.clone());
                 for (stale, key) in choose(&screen) {
                     let at = if stale { seq - 1 } else { seq };
                     said_yes |= !stale
@@ -94,6 +97,7 @@ fn drive(
     let (writes, erases, flash_changed) = helper.join().unwrap();
     Ran {
         titles,
+        last,
         end,
         said_yes,
         writes,
@@ -150,6 +154,29 @@ fn a_task_that_needs_the_password_ends_with_a_restart_for_the_app_to_raise() {
         },
         "menu",
         keys(&["check", "go", "go"]),
+    );
+    assert_eq!(ran.end.restart.as_deref(), Some("check"));
+    assert!(!ran.flash_changed && ran.writes == 0 && ran.erases == 0);
+}
+
+#[test]
+fn on_windows_the_app_asks_for_the_permission_and_raises_it_itself() {
+    let ran = drive(
+        "serve-windows",
+        Flow {
+            password: true,
+            windows: true,
+            ..flow(on_v23(), &[], &[])
+        },
+        "menu",
+        keys(&["check", "go", "go"]),
+    );
+    let asked = ran.last.unwrap();
+    assert_eq!(asked.title, "undertone needs your permission");
+    assert!(
+        asked.lines.iter().all(|l| super::look::width(l) <= super::look::WIDTH),
+        "a line wraps: {:?}",
+        asked.lines
     );
     assert_eq!(ran.end.restart.as_deref(), Some("check"));
     assert!(!ran.flash_changed && ran.writes == 0 && ran.erases == 0);

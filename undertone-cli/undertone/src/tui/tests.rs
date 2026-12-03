@@ -473,6 +473,8 @@ pub(super) struct Flow {
     pub own: Vec<(&'static str, Vec<u8>)>,
     /// The kit holds no Gamut file.
     pub no_gamut: bool,
+    /// The computer is a Windows one.
+    pub windows: bool,
 }
 
 /// A simulated pedal on a bus and a firmware folder in a fresh folder, as a flow lays them out.
@@ -534,7 +536,7 @@ pub(super) fn bed(name: &str, flow: &Flow) -> Bed {
             })
         },
         open_url: Box::new(move |url| opened_in.borrow_mut().push(url.to_string())),
-        windows: false,
+        windows: flow.windows,
     };
     Bed {
         world: w,
@@ -607,6 +609,7 @@ pub(super) fn flow(flash: Vec<u8>, starts: &[Start], keys: &'static [&'static st
         password: false,
         own: vec![],
         no_gamut: false,
+        windows: false,
     }
 }
 
@@ -870,6 +873,29 @@ fn screen<'a>(got: &'a Value, title: &str) -> &'a Value {
         .map(|s| s.get("ask").unwrap_or_else(|| &s["work"]))
         .find(|s| s["title"] == title)
         .unwrap_or_else(|| panic!("no screen {title}"))
+}
+
+/// A terminal on Windows cannot raise the right itself: it tells the person how, and ends with no restart.
+#[test]
+fn a_terminal_on_windows_tells_how_to_open_an_administrators_prompt() {
+    let got = walk(
+        "windows-terminal",
+        Flow {
+            password: true,
+            windows: true,
+            keys: &["check", "go", "done"],
+            ..flow(on_v23(), &[], &[])
+        },
+    );
+    assert_eq!(
+        titles(&got),
+        [
+            "how can undertone help?",
+            "check your pedal",
+            "open undertone as administrator"
+        ]
+    );
+    assert!(got["restart"].is_null(), "{got}");
 }
 
 #[test]

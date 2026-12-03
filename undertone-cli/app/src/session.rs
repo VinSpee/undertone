@@ -58,9 +58,8 @@ pub enum Ended {
 
 /// 128 random bits as hex, from the system.
 pub fn random_token() -> std::io::Result<String> {
-    use std::io::Read;
     let mut bytes = [0u8; 16];
-    std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    getrandom::fill(&mut bytes).map_err(std::io::Error::other)?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
@@ -75,7 +74,11 @@ pub fn run(
     let listener = TcpListener::bind("127.0.0.1:0")?;
     listener.set_nonblocking(true)?;
     let addr = listener.local_addr()?.to_string();
-    let mut helper = launcher.launch(start, &addr, token)?;
+    // a helper that cannot be started is told on a screen, as one that stops, not by closing the window
+    let mut helper = match launcher.launch(start, &addr, token) {
+        Ok(helper) => helper,
+        Err(e) => return Ok(Ended::Unreached(Exit::Failed(e.to_string()))),
+    };
     let reader = loop {
         match listener.accept() {
             Ok((stream, _)) => {
@@ -461,6 +464,33 @@ mod tests {
             script.started.lock().unwrap().len(),
             2,
             "start over goes back to the menu"
+        );
+    }
+
+    #[test]
+    fn a_program_that_cannot_be_started_is_told_on_a_screen_and_the_window_stays() {
+        let (tx, answers) = mpsc::channel();
+        let mut shown = vec![];
+        control(
+            &crate::helper::Missing("the undertone program is missing from the app".into()),
+            &answers,
+            &mut |Event::Screen { seq, screen, .. }| {
+                shown.push((screen.title.clone(), screen.lines.clone()));
+                tx.send((seq, "quit".into())).unwrap();
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            shown,
+            [(
+                "undertone could not start".to_string(),
+                [
+                    "the undertone program is missing from the app",
+                    "Nothing was sent to your pedal."
+                ]
+                .map(String::from)
+                .to_vec()
+            )]
         );
     }
 
