@@ -17,6 +17,13 @@ on:
       - tools/pxpkg.py
       - tools/undertone.py
       - tools/undertone_screens.py
+      # the page's update, the simulated pedal it is tested against, and the fixtures the transcripts of it are recorded from
+      - docs/pxota.js
+      - docs/pxpkg.js
+      - tests/devsim.c
+      - tests/simpedal.mjs
+      - tests/fixtures.py
+      - tools/mkloader.py
       - tests/uboot_sim.py
       - tests/recovery_sim.py
       - tests/fw_layouts.py
@@ -53,6 +60,35 @@ jobs:
         run: cargo clippy --locked --all-targets --features sim -- -D warnings
       - name: The golden transcripts are still what the Python tools send (protocol/tests/fixtures/record.py)
         run: python3 protocol/tests/fixtures/record.py && git diff --exit-code -- protocol/tests/fixtures
+
+  # What docs/pxota.js and docs/pxpkg.js do is recorded (record_midi.mjs); the Rust port is played against it in the tests.
+  midi-transcripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node protocol/tests/fixtures/record_midi.mjs && git diff --exit-code -- protocol/tests/fixtures
+
+  # The Rust updater against the simulated pedal of tests/devsim.c: the firmware's own update code and loader.
+  devsim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The toolchain of rust-toolchain.toml
+        run: rustup toolchain install
+      - name: The simulated pedal and its fixtures
+        run: |
+          python3 ../tests/fixtures.py "$RUNNER_TEMP/devsim"
+          cc -O1 -Wno-unused-function -o "$RUNNER_TEMP/devsim/devsim" ../tests/devsim.c
+      - run: UPDATERTEST_DIR="$RUNNER_TEMP/devsim" cargo test --locked -p undertone-protocol --test devsim -- --ignored
 
   build:
     strategy:

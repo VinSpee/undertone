@@ -105,5 +105,6 @@ pub fn world() -> Option<World> {
         }),
         open_url: Box::new(|_| {}),
         windows: false,
+        update: None,
     })
 }

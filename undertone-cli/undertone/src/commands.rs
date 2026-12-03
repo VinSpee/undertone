@@ -488,3 +488,38 @@ pub fn cmd_check(ctx: &mut Ctx) -> i32 {
     });
     exit::DONE
 }
+
+/// `undertone pedal`: what the connected pedal runs, over USB MIDI. The app reads the JSON line for its status bar:
+/// `mode` is gamut, official, loader or none, and `firmware` says what it runs in words.
+pub fn cmd_pedal(json: bool) -> i32 {
+    let mut midi = crate::midi::system();
+    let found = crate::update::pedal(midi.as_mut());
+    let mut mode = crate::update::mode_name(found.as_ref().and_then(|f| f.mode()));
+    if found.is_none() && in_boot_state() {
+        mode = "boot";
+    }
+    let firmware = found.as_ref().map_or(String::new(), |f| f.firmware());
+    if json {
+        println!("{}", serde_json::json!({"mode": mode, "firmware": firmware}));
+    } else if found.is_some() {
+        println!("pedal: {firmware}");
+    } else if mode == "boot" {
+        println!("pedal: in its USB boot state (a rescue starts from here)");
+    } else {
+        println!("no pedal found");
+    }
+    // a status bar's answer "no pedal" is an answer, not a failure
+    if json || found.is_some() {
+        exit::DONE
+    } else {
+        exit::FAILED
+    }
+}
+
+/// The chip's USB boot state is listed by the system with no password: it is not MIDI, so the look at the ports misses it.
+fn in_boot_state() -> bool {
+    crate::usb::bus()
+        .ok()
+        .and_then(|mut bus| bus.present().ok())
+        .is_some_and(|ids| ids.contains(&(undertone_protocol::uboot::VID, undertone_protocol::uboot::PID)))
+}

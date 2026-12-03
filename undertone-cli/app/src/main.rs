@@ -17,9 +17,11 @@ mod look;
 mod wire;
 
 mod helper;
+mod pedal;
 mod session;
 
 use look::{Foot, INK, Screen, Status, Theme, ground, token_rgb};
+use pedal::Pedal;
 use session::{Answer, Event, Launcher};
 
 /// The window's state: the screen shown, and where an answer goes.
@@ -30,6 +32,9 @@ struct State {
     asks: bool,
     screen: Screen,
     answers: Option<Sender<Answer>>,
+    /// What the pedal is, for the status bar, and where a new look is asked for.
+    pedal: Pedal,
+    looks: Option<Sender<()>>,
 }
 
 impl Default for State {
@@ -39,6 +44,8 @@ impl Default for State {
             asks: false,
             screen: session::starting(),
             answers: None,
+            pedal: Pedal::Looking,
+            looks: None,
         }
     }
 }
@@ -46,6 +53,17 @@ impl Default for State {
 impl State {
     fn show(&mut self, Event::Screen { seq, screen, asks }: Event) {
         (self.seq, self.screen, self.asks) = (seq, screen, asks);
+    }
+
+    /// The person asked to look at the pedal again. Not while a write is under way: the pedal's MIDI ports are in use.
+    fn look_again(&mut self) {
+        if self.screen.foot == Foot::Busy {
+            return;
+        }
+        if let Some(tx) = &self.looks {
+            self.pedal = Pedal::Looking;
+            let _ = tx.send(());
+        }
     }
 
     /// The person chose `key`, or went back.
@@ -186,6 +204,40 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         .child(el().size(8.0, 8.0).radius(4.0).fill(l.lamp))
         .child(text("undertone").font(type_::MONO_CAPTION).color(l.soft));
 
+    let bar = row()
+        .key("pedal-status")
+        .gap(8.0)
+        .center_y()
+        .child(
+            el().size(8.0, 8.0)
+                .radius(4.0)
+                .fill(if matches!(s.pedal, Pedal::Gamut(_) | Pedal::Official(_)) {
+                    l.lamp
+                } else {
+                    l.line
+                }),
+        )
+        .child(
+            text(s.pedal.words())
+                .key("pedal-words")
+                .font(type_::LABEL)
+                .color(l.soft),
+        )
+        .child(
+            row()
+                .key("look-again")
+                .role("button")
+                .label("look again")
+                .focusable(true)
+                .h(28.0)
+                .px(10.0)
+                .radius(6.0)
+                .center_y()
+                .border(1.0, l.line)
+                .on_press(|s: &mut State| s.look_again())
+                .child(text("look again").font(type_::LABEL).color(l.fg)),
+        );
+
     let mut title = row().gap(10.0).center_y();
     if sc.problem {
         title = title.child(el().key("problem").size(10.0, 10.0).radius(5.0).fill(l.warn));
@@ -207,6 +259,7 @@ fn view(s: &State, cx: &mut Cx<State>) -> El {
         .w(WIDTH)
         .gap(18.0)
         .child(brand)
+        .child(bar)
         .child(title)
         .child(body);
     if sc.pedal {
@@ -305,6 +358,29 @@ const SCENES: &[Scene] = &[
             ("check", "check my pedal"),
         ]);
     }),
+    ("menu-gamut", |s| {
+        s.asks = true;
+        s.pedal = Pedal::Gamut("Gamut 1.0b1".into());
+        s.screen = Screen::new("how can undertone help?", &["Have your pedal and its USB cable ready."]).choices(&[
+            ("rescue", "fix a pedal that will not start"),
+            ("install", "put gamut on my pedal"),
+            ("check", "check my pedal"),
+            ("update", "update gamut on my running pedal"),
+        ]);
+    }),
+    ("update-ready", |s| {
+        s.asks = true;
+        s.pedal = Pedal::Official("the official firmware 016".into());
+        s.screen = Screen::new(
+            "replace the software?",
+            &[
+                "Your pedal runs the official firmware 016.",
+                "Undertone will put PocketX_942.fwsc on it.",
+                "This replaces the software on your pedal. Continue?",
+            ],
+        )
+        .choices(&[("no", "no, stop here"), ("yes", "yes, replace it")]);
+    }),
     ("hold", |s| {
         let mut sc = Screen::new(
             "hold the three lit buttons",
@@ -354,6 +430,20 @@ fn main() {
     let handle = app.handle();
     let (tx, answers) = channel::<Answer>();
     handle.update(move |s, _| s.answers = Some(tx));
+    // the first look is at once; a later one when the person asks
+    let (look, looks) = channel::<()>();
+    // a picture of a named scene shows that scene's pedal, not the one on this computer
+    if !std::env::args().any(|a| a == "--snap") {
+        let _ = look.send(());
+    }
+    handle.update(move |s, _| s.looks = Some(look));
+    let status = handle.clone();
+    std::thread::spawn(move || {
+        while looks.recv().is_ok() {
+            let found = helper::find().map_or(Pedal::None, |program| pedal::read(&program));
+            status.update(move |s, _| s.pedal = found);
+        }
+    });
     let window = handle.clone();
     std::thread::spawn(move || {
         let launcher: Box<dyn Launcher> = match helper::find() {
@@ -385,6 +475,7 @@ mod tests {
             asks,
             screen,
             answers: Some(tx),
+            ..State::default()
         };
         let mut rt = Runtime::new(
             state,
@@ -409,6 +500,31 @@ mod tests {
     fn confirm() -> Screen {
         Screen::new("replace the software?", &["A copy is saved first."])
             .choices(&[("no", "no, stop here"), ("yes", "yes, replace it")])
+    }
+
+    #[test]
+    fn look_again_asks_for_a_new_look_and_not_while_the_pedal_is_written() {
+        let (mut rt, _) = window(confirm(), true);
+        let (looks, asked) = channel();
+        rt.state.looks = Some(looks);
+        rt.state.pedal = Pedal::None;
+        tap(&mut rt, "look-again");
+        assert_eq!(asked.try_iter().count(), 1);
+        assert_eq!(rt.state.pedal, Pedal::Looking);
+
+        let mut writing = confirm();
+        writing.foot = Foot::Busy;
+        let (mut rt, _) = window(writing, false);
+        let (looks, asked) = channel();
+        rt.state.looks = Some(looks);
+        rt.state.pedal = Pedal::Gamut("Gamut 1.0b1".into());
+        tap(&mut rt, "look-again");
+        assert_eq!(
+            asked.try_iter().count(),
+            0,
+            "the pedal's MIDI ports are in use during a write"
+        );
+        assert_eq!(rt.state.pedal, Pedal::Gamut("Gamut 1.0b1".into()));
     }
 
     #[test]

@@ -97,6 +97,7 @@ fn world(root: PathBuf, backups: PathBuf, loader: Option<PathBuf>, windows: bool
         gamut: Box::new(move |file| crate::commands::gamut_source(&gamut_root, file, &gamut_layouts)),
         open_url: Box::new(open_in_browser),
         windows,
+        update: None,
     }
 }
 
@@ -125,6 +126,13 @@ pub fn serve(addr: &str, token: &str, start: &str, backups: Option<std::path::Pa
     let mut world = this_world();
     if let Some(folder) = backups {
         world.backups = folder;
+    }
+    // Linux has no MIDI here yet (src/midi.rs): the menu does not offer an update it cannot make
+    if cfg!(any(target_os = "macos", windows)) {
+        world.update.get_or_insert_with(|| guide::UpdateWorld {
+            midi: Arc::new(crate::midi::system),
+            site: crate::update::site(),
+        });
     }
     serve_in(&mut view, world, start)
 }
