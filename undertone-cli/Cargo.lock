@@ -1335,6 +1335,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "undertone-editor"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "undertone-protocol",
+]
+
+[[package]]
 name = "undertone-protocol"
 version = "0.1.0"
 dependencies = [

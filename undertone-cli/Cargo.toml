@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # undertone as one program, with no Python: DESIGN.md says what it is, how it is built and what it must keep.
 [workspace]
-members = ["protocol", "undertone"]
+members = ["protocol", "undertone", "editor"]
 resolver = "3"
 
 [workspace.package]

@@ -17,6 +17,7 @@ Each release carries the programs, and the installer's Rescue card offers them b
 | --- | --- |
 | `protocol/` | The library `undertone-protocol`: the pedal's protocols, checks and plans, with no USB code and no `unsafe` |
 | `undertone/` | The program: the USB transports, the commands, the guided screens |
+| `editor/` | The editor library: a Rust port of the page's editor ([The editor](#the-editor)) |
 | `app/` | The Undertone app: the guided screens in a window, drawn with Rune ([The app](#the-app)); a workspace of its own |
 | `rust-toolchain.toml` | The pinned Rust release, 1.99.1 |
 | `Cargo.lock` | Every dependency at an exact version |
@@ -189,6 +190,35 @@ workflow's `app` job puts each in the release. The installer's Rescue card offer
 `app/offered.txt` names it, which the owner does after trying the app on a pedal on that system; none is offered yet.
 Windows runs the guide's Windows route, which still refuses an install (below). Nothing here has run on a real pedal.
 
+## The editor
+
+The app's "edit my sound" screens change a running Gamut pedal over USB MIDI, as `docs/editor.html` does in a browser:
+its sound block by block, its 52 presets, the NAM models and cabinet responses it holds, and the MIDI numbers it
+answers. It needs no password (MIDI needs none), so it runs in the app's own process and never in the helper, and it
+holds the pedal's MIDI ports while it is open: the app makes no status look then, and a look waits for it to close.
+
+- **The library is a port, and the JavaScript is its specification.** `editor/` ports `docs/pxedit.js` (`editor.rs`
+  and `presetfile.rs`), `pxnam.js` (`nam.rs`), `pxir.js` (`ir.rs`) and `pxmidi.js` (`midimap.rs`), over the same
+  `Midi` and `Link` traits as the update. `tests/fixtures/record_editor.mjs` runs the page's `Editor`, unchanged, against
+  the simulated pedal of `tests/edsim.c` (the firmware's own editor code, preset store and catalogue) and records every
+  message each operation sent and received; `record_editor_pure.mjs` records what the model, cabinet and MIDI functions
+  return, to the bit. The Rust side must send the same messages and give the same answers (`editor/tests/editor.rs`,
+  `pure.rs`). CI records both again and fails if a fixture changed.
+- **Nothing is written to the pedal's flash without a "yes" to that change.** What plays at once and is gone at
+  power-off (a knob, a block switched on, a new order, a sound loaded from a file, playing another preset) needs none.
+  Saving a sound into a slot, putting a slot back to its factory sound, writing or erasing a model or a cabinet each
+  take a `Replace` (`editor/src/session.rs`), which only `Replace::new(write, "yes")` makes and which the change it
+  names uses up. The window asks with the question `Session::question` words, and only its "yes, write it" button sends
+  the answer (`app/src/editwork.rs`).
+- **One long operation at a time.** The pedal's thread (`editwork.rs`) owns the ports and does what the window asks in
+  turn, with the progress of a model or cabinet write on the screen. A knob dragged sends only its last value.
+- **The models are levelled here.** `nam.rs` runs the model on `docs/nam_di.wav` (built into the app) as
+  `tools/nam_level.py` does, so every model is stored at the same loudness, in 64-bit floats rounded to 32-bit at every
+  store, as the JavaScript's `Float32Array` does.
+- **Not here yet.** Learning a mapping from a controller plugged into the computer (the link carries SysEx only), the
+  USB audio settings, exporting a preset to a file, a file dialog (a path is typed or a file dropped), and the editor on
+  Linux (no MIDI there).
+
 ## Updating over USB MIDI
 
 A pedal that runs (Gamut, or M-VAVE's firmware) can be updated without its USB boot state and without a password: the
@@ -341,6 +371,10 @@ unit and the symbols stripped.
   stale "yes" answers) that no erase or write reaches the pedal unless "yes, replace it" was chosen in that run.
   `app/` tests the window's side: the token, the hand-over of answers, the password dialog closed, a hang-up, a tap on a
   choice, the shell and AppleScript quoting.
+- **The editor.** `editor/tests/editor.rs` and `pure.rs` replay the recorded JavaScript (above); `editor/tests/consent.rs`
+  is a seeded property test (40 runs of 150 steps) against a stand-in pedal that counts the messages that write flash: it
+  rises only for a change answered "yes" to that very change, and never for an edit that plays at once. `app/` tests the
+  window's side: a setting stepped, the question and its "yes" and "no", playing a sound over unsaved changes, leaving.
 - **The screens.** `undertone/src/tui/tests.rs` composes every screen of the guided flows, and each tool screen with
   each status, in truecolor, 256 and 16 colours, dark, light and unknown themes, Unicode and ASCII, at 62 x 24, 80 x 24
   and 100 x 30, and requires the same rows, styles and escape codes as `undertone_screens.compose` (`frames.json`); the
