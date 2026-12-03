@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Undertone — Your Pedal. Your Firmware.</title>
+<style>
+  @font-face {
+    font-family: "Anybody";
+    font-style: normal;
+    font-weight: 900;
+    font-stretch: 50% 150%;
+    font-display: block;
+    src: url("fonts/anybody-latin.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Besley";
+    font-style: normal;
+    font-weight: 700 900;
+    font-display: block;
+    src: url("fonts/besley-latin.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Besley";
+    font-style: italic;
+    font-weight: 700 900;
+    font-display: block;
+    src: url("fonts/besley-italic-latin.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Bricolage Grotesque";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: block;
+    src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Azeret Mono";
+    font-style: normal;
+    font-weight: 500 700;
+    font-display: block;
+    src: url("fonts/azeret-mono-latin.woff2") format("woff2");
+  }
+
+  :root {
+    --surface-paper: #efefe7;
+    --surface-ink: #0b0b0a;
+    --surface-lime: #c4f542;
+    --ink-primary: #0b0b0a;
+    --ink-muted: #403e38;
+    --ink-on-lime: #181e06;
+    --ink-on-dark: #f2f0e9;
+    --ink-on-dark-muted: #dfddd3;
+    --accent-lime: #c4f542;
+    --accent-teal: #00747a;
+
+    --font-brand: "Anybody", sans-serif;
+    --font-editorial: "Besley", Georgia, serif;
+    --font-body: "Bricolage Grotesque", sans-serif;
+    --font-spec: "Azeret Mono", monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 900px;
+    height: 1200px;
+    background-color: var(--surface-paper);
+    color: var(--ink-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  .poster {
+    position: relative;
+    width: 900px;
+    height: 1200px;
+    padding: 40px 52px 32px;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--surface-paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .08 0 0 0 0 .07 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Level 1: Authoritative live site wordmark (locked) */
+  .brand-banner {
+    width: 100%;
+    height: 112px;
+    background: var(--surface-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .brand-wordmark {
+    --mx: 7.7px;
+    --my: 7.7px;
+    font-family: var(--font-brand);
+    font-weight: 900;
+    font-size: 77px;
+    line-height: 1;
+    font-variation-settings: "wdth" 130;
+    letter-spacing: -0.01em;
+    color: var(--ink-on-dark);
+    text-shadow:
+      calc(var(--mx) * -1) var(--my) 0 var(--accent-lime),
+      var(--mx) calc(var(--my) * -1) 0 var(--accent-teal);
+    white-space: nowrap;
+    transform: translateY(2px);
+  }
+
+  /* Level 2: Editorial Manifesto Tagline (1845 British Clarendon press voice) */
+  .tagline {
+    margin: 20px 0 0;
+    text-align: center;
+    font-family: var(--font-editorial);
+    font-weight: 800;
+    font-size: 42px;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--ink-primary);
+    text-wrap: balance;
+    flex: none;
+  }
+
+  .tagline em {
+    display: inline-block;
+    font-style: italic;
+    font-weight: 900;
+    line-height: 1.02;
+    background: var(--surface-lime);
+    color: var(--ink-primary);
+    padding: 3px 14px 7px 11px;
+  }
+
+  /* Centerpiece Illustration */
+  .artwork-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0 6px;
+  }
+
+  .artwork-stage img {
+    display: block;
+    max-width: 100%;
+    max-height: 640px;
+    width: auto;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* Level 3: Side-by-side Firmware Hierarchy */
+  .firmwares {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    flex: none;
+    margin-top: 4px;
+  }
+
+  .fw-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px 18px;
+    border: 2.5px solid var(--surface-ink);
+  }
+
+  .fw-panel--gamut {
+    background: var(--surface-lime);
+    color: var(--ink-primary);
+  }
+
+  .fw-panel--palette {
+    background: var(--surface-ink);
+    color: var(--ink-on-dark);
+  }
+
+  .fw-title {
+    margin: 0;
+    font-family: var(--font-editorial);
+    font-weight: 900;
+    font-size: 35px;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    text-box: trim-both cap alphabetic;
+    text-wrap: balance;
+  }
+
+  .fw-panel--palette .fw-title {
+    font-size: 31px;
+    color: var(--accent-lime);
+    letter-spacing: -0.012em;
+  }
+
+  .fw-role {
+    margin: 9px 0 0;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+    color: var(--ink-on-lime);
+  }
+
+  .fw-panel--palette .fw-role {
+    font-weight: 600;
+    line-height: 1.38;
+    letter-spacing: 0.01em;
+    color: var(--ink-on-dark);
+  }
+
+  .fw-desc {
+    margin: 8px 0 0;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.48;
+    color: var(--ink-on-lime);
+    text-wrap: pretty;
+    flex: 1 1 auto;
+  }
+
+  /* Perceptual compensation for light copy on dark ink */
+  .fw-panel--palette .fw-desc {
+    font-weight: 500;
+    line-height: 1.54;
+    letter-spacing: 0.012em;
+    color: var(--ink-on-dark-muted);
+  }
+
+  .fw-specs {
+    margin: 14px 0 0;
+    padding-top: 10px;
+    border-top: 1.5px solid rgba(11, 11, 10, 0.28);
+    font-family: var(--font-spec);
+    font-weight: 700;
+    font-size: 12px;
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+    white-space: nowrap;
+  }
+
+  .fw-panel--palette .fw-specs {
+    border-top-color: rgba(242, 240, 233, 0.24);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--accent-lime);
+  }
+
+  /* Level 4: Colophon & Destination Anchor */
+  .poster-foot {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1.5px solid var(--ink-primary);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex: none;
+  }
+
+  .foot-hardware {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 14px;
+    line-height: 1.38;
+    color: var(--ink-muted);
+  }
+
+  .foot-url {
+    margin: 0;
+    font-family: var(--font-spec);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    color: var(--ink-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--accent-teal);
+    text-decoration-thickness: 2.5px;
+    text-underline-offset: 4px;
+    white-space: nowrap;
+  }
+
+          .brand-banner {
+            height: 146px;
+            background: transparent;
+          }
+          .flourish-header {
+            display: block;
+            width: 100%;
+            height: 146px;
+            overflow: visible;
+          }
+          .svg-wordmark {
+            font-family: var(--font-brand);
+            font-weight: 900;
+            font-size: 76px;
+            font-variation-settings: "wdth" 130;
+            letter-spacing: -0.01em;
+          }
+          .svg-wordmark--teal {
+            fill: var(--accent-teal);
+          }
+          .svg-wordmark--shadow {
+            fill: var(--ink-primary);
+          }
+          .svg-wordmark--front {
+            fill: var(--accent-lime);
+            stroke: var(--ink-primary);
+            stroke-width: 6.5px;
+            stroke-linejoin: round;
+            paint-order: stroke fill;
+          }
+          .tagline { margin-top: 8px; }
+          .artwork-stage img { max-height: 616px; }
+        
+</style>
+</head>
+<body>
+  <main class="poster">
+
+          <header class="brand-banner">
+            
+<svg class="flourish-header" viewBox="0 0 796 146" width="796" height="146" aria-label="UNDERTONE">
+  <!-- Background FA-007 scratch-ink burst & jagged lime flicks around edges -->
+  <g stroke-linecap="round" stroke-linejoin="miter">
+    <!-- Left spiky lime bursts -->
+    <path d="M22 36 L4 18 L28 24 L14 6" fill="none" stroke="#c4f542" stroke-width="5"/>
+    <path d="M18 92 L2 104 L24 100" fill="none" stroke="#c4f542" stroke-width="4.5"/>
+    <!-- Right spiky lime bursts -->
+    <path d="M770 30 L792 14 L768 42 L790 38" fill="none" stroke="#c4f542" stroke-width="5"/>
+    <path d="M772 86 L793 96 L768 98" fill="none" stroke="#c4f542" stroke-width="4.5"/>
+    <!-- Top & bottom lime spark flicks -->
+    <path d="M268 18 L278 4 L286 16" fill="none" stroke="#c4f542" stroke-width="4"/>
+    <path d="M566 15 L578 3 L584 17" fill="none" stroke="#c4f542" stroke-width="4"/>
+
+    <!-- Left Ronald Searle style scratchy ink speed-lines & splatters -->
+    <path d="M30 28 L8 12 M26 42 L4 36 M24 58 L8 60 M28 76 L6 86 M32 94 L12 110" stroke="#0b0b0a" stroke-width="2.4"/>
+    <path d="M18 22 L12 6 M14 70 L2 74" stroke="#0b0b0a" stroke-width="1.6"/>
+    <circle cx="10" cy="48" r="2.8" fill="#0b0b0a"/>
+    <circle cx="22" cy="112" r="2.2" fill="#0b0b0a"/>
+    <circle cx="4" cy="26" r="1.7" fill="#0b0b0a"/>
+    <circle cx="38" cy="14" r="2.1" fill="#0b0b0a"/>
+
+    <!-- Right Ronald Searle style scratchy ink speed-lines & splatters -->
+    <path d="M764 26 L788 10 M768 44 L792 40 M768 62 L790 66 M764 80 L790 92 M760 96 L782 114" stroke="#0b0b0a" stroke-width="2.4"/>
+    <path d="M778 20 L786 6 M780 54 L794 52" stroke="#0b0b0a" stroke-width="1.6"/>
+    <circle cx="784" cy="76" r="2.9" fill="#0b0b0a"/>
+    <circle cx="772" cy="114" r="2.0" fill="#0b0b0a"/>
+    <circle cx="790" cy="28" r="1.6" fill="#0b0b0a"/>
+    <circle cx="752" cy="12" r="2.2" fill="#0b0b0a"/>
+
+    <!-- Top tiny nib flicks & ink dots -->
+    <path d="M188 16 L180 6 M275 14 L281 4 M424 14 L428 4 M574 13 L582 3 M668 16 L678 7" stroke="#0b0b0a" stroke-width="2"/>
+    <circle cx="232" cy="10" r="2.0" fill="#0b0b0a"/>
+    <circle cx="496" cy="9" r="2.3" fill="#0b0b0a"/>
+    <circle cx="622" cy="11" r="1.8" fill="#0b0b0a"/>
+  </g>
+
+  <!-- 3-layer inverted UNDERTONE wordmark in exact Anybody 900 wdth 130 -->
+  <!-- Layer A: Deep Teal crisp upper-right registration offset -->
+  <text x="406" y="92" text-anchor="middle" class="svg-wordmark svg-wordmark--teal">UNDERTONE</text>
+  <!-- Layer B: Solid Black bold lower-left cast shadow -->
+  <text x="389" y="109" text-anchor="middle" class="svg-wordmark svg-wordmark--shadow">UNDERTONE</text>
+  <!-- Layer C: Inverted Electric Lime fill with crisp heavy Black ink outline (paint-order stroke fill) -->
+  <text x="398" y="99" text-anchor="middle" class="svg-wordmark svg-wordmark--front">UNDERTONE</text>
+
+  <!-- Broken whip-like dip-pen underline slash + musical squiggle tail -->
+  <g stroke-linecap="round">
+    <path d="M36 126 C180 120, 340 131, 515 123 C610 119, 690 128, 756 121" fill="none" stroke="#0b0b0a" stroke-width="4.2"/>
+    <path d="M74 134 C220 129, 365 137, 502 131" fill="none" stroke="#0b0b0a" stroke-width="2.0"/>
+    <path d="M558 133 C625 129, 695 135, 744 129" fill="none" stroke="#0b0b0a" stroke-width="1.8"/>
+    <path d="M758 120 L772 115 M32 128 L20 132 M310 132 L302 138 M618 124 L628 119" stroke="#0b0b0a" stroke-width="2.0"/>
+    <circle cx="52" cy="137" r="2.2" fill="#0b0b0a"/>
+    <circle cx="528" cy="135" r="2.5" fill="#0b0b0a"/>
+    <circle cx="538" cy="138" r="1.5" fill="#0b0b0a"/>
+    <circle cx="766" cy="131" r="2.1" fill="#0b0b0a"/>
+  </g>
+</svg>
+
+          </header>
+        
+
+    <h1 class="tagline">Your pedal. <em>Your firmware.</em></h1>
+
+    <div class="artwork-stage">
+      <img src="fa007-illustration-ink.png" alt="Frenetic scratch-ink caricature guitarist stomping a pocket pedal connected to a laptop with amp stacks erupting">
+    </div>
+
+    <section class="firmwares" aria-label="Firmwares built on Undertone">
+      <article class="fw-panel fw-panel--gamut">
+        <h2 class="fw-title">Gamüt</h2>
+        <p class="fw-role">Open guitar multi-effects firmware</p>
+        <p class="fw-desc">Neural amp models, custom cabinet IRs, a reorderable 12-block chain, USB audio, and a live browser editor.</p>
+        <p class="fw-specs">12 NAM AMPS · 8 IR SLOTS · 52 PRESETS</p>
+      </article>
+
+      <article class="fw-panel fw-panel--palette">
+        <h2 class="fw-title">PALETTE</h2>
+        <p class="fw-role">Four-module stereo instrument</p>
+        <p class="fw-desc">Twenty stereo effects arranged in any order across four modular slots, with tap tempo and MIDI clock.</p>
+        <p class="fw-specs">4 MODULES · 20 STEREO FX · MIDI CLOCK</p>
+      </article>
+    </section>
+
+    <footer class="poster-foot">
+      <p class="foot-hardware">Open-source GPL-3.0 firmware for Donner Pocket X &amp; M-VAVE BlackBox</p>
+      <p class="foot-url">undertone.vinspee.me</p>
+    </footer>
+  </main>
+</body>
+</html>
