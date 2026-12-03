@@ -286,6 +286,18 @@ sim.stdin.end(); sim = null; simLog.length = 0; buf = "";
        (await no.getAttribute("[data-t=proghow]", "href")) === "https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md#undertone-as-one-program",
     "Rescue card: the program is said to be untried on a pedal, the kit the tested way, and links how to start it");
     await no.screenshot({ path: join(OUT, "page_4d_rescue_program.png"), fullPage: true });
+    // the Undertone app: offered only for the systems the release lists at undertone/app/SHA256SUMS (the ones tried on a
+    // pedal), each once, this computer's first, nothing the list names that is not one of the apps
+    ok(!(await no.isVisible("#app")), "Rescue card: no app offered while the release lists none");
+    mkdirSync(join(SITE, "undertone", "app"), { recursive: true });
+    writeFileSync(join(SITE, "undertone", "app", "SHA256SUMS"), `${sum("a")}  Undertone-windows-x86_64.zip\n${sum("b")}  Undertone-linux-x86_64.tar.gz\n` +
+      `${sum("x")}  ../../firmware/release.json\n`);
+    await no.reload();
+    await no.waitForSelector("#app:not([hidden])", { timeout: 5000 });
+    const apps = await no.$$eval("#apps a", (a) => a.map((e) => [e.getAttribute("href"), e.getAttribute("download"), e.textContent]));
+    ok(apps.length === 2 && apps.every(([href, file]) => href === "undertone/app/" + file) && apps.some(([, , text]) => /Windows/.test(text)) &&
+       apps.some(([, , text]) => /Linux/.test(text)) && !apps.some(([, , text]) => /Mac/.test(text)), `Rescue card: the apps the release lists, one download each: ${apps.map((o) => o[0]).join(" ")}`);
+    ok((await no.getAttribute("[data-t=apphow]", "href")) === "https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md#the-undertone-app", "Rescue card: the app links how to open it on each system");
     rmSync(join(SITE, "undertone"), { recursive: true });
     await no.close();
   }

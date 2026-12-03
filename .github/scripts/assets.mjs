@@ -7,12 +7,17 @@
 //     (undertone-macos, undertone-linux-x86_64, undertone-linux-arm64, undertone-windows-x86_64.exe), each on the site
 //     at undertone/<asset>, and undertone-SHA256SUMS, their checksums, on the site at undertone/SHA256SUMS, which the
 //     installer's Rescue card reads to offer them;
+//   - with --app DIR, the Undertone app for each system the release workflow's `app` job built (Undertone-macos.zip,
+//     Undertone-windows-x86_64.zip, Undertone-linux-x86_64.tar.gz), all of them assets of the release; the site serves
+//     only those that undertone-cli/app/offered.txt names (--offered FILE), at undertone/app/<asset>, with
+//     undertone/app/SHA256SUMS for the installer's Rescue card, because a system is offered only after the app has
+//     been tried on a pedal there;
 //   - site.sha256, the checksum list the site serves the release from (site/README.md, site/latest.py, site/release.sh):
 //     one line per file of the catalog, its SHA-256, its path on the site and its asset name. The kit is not on it,
 //     because the site builds its own kit from the same sources;
 //   - SHA256SUMS, the SHA-256 of every other file, for `sha256sum -c`.
 //   node .github/scripts/assets.mjs OUT_DIR [--site build/apps/gamut] [--apps build/apps] [--kit docs/rescue]
-//                                   [--program DIR]
+//                                   [--program DIR] [--app DIR] [--offered FILE]
 // (--site: the files the site serves at the top of its firmware/ folder, OpenPocket's and the catalog)
 // OUT_DIR must be empty or missing. A release's assets have no folders, so an app's files are named after the app:
 // apps/palette/manifest.json is the asset palette-manifest.json. It fails when a file is not the bytes the catalog or the
@@ -33,7 +38,9 @@ const option = (name, fallback) => {
 };
 const site = option("--site", "build/apps/gamut"), apps = option("--apps", "build/apps"), kit = option("--kit", "docs/rescue");
 const program = args.includes("--program") ? option("--program", "") : null;
-if (args.length !== 1) fail("usage: node .github/scripts/assets.mjs OUT_DIR [--site DIR] [--apps DIR] [--kit DIR] [--program DIR]");
+const appDir = args.includes("--app") ? option("--app", "") : null;
+const offeredFile = option("--offered", "undertone-cli/app/offered.txt");
+if (args.length !== 1) fail("usage: node .github/scripts/assets.mjs OUT_DIR [--site DIR] [--apps DIR] [--kit DIR] [--program DIR] [--app DIR] [--offered FILE]");
 const out = resolve(args[0]);
 if (existsSync(out) && readdirSync(out).length) fail(`${out} is not empty`);
 
@@ -81,11 +88,29 @@ for (const name of programs) {
   add(`undertone/${name}`, name, join(program, name));
 }
 
+// the Undertone app, for each system the app job built: every one is a file of the release, and the site serves those
+// the owner has tried on a pedal (offered.txt: one asset a line, # for a comment)
+const APP_FILES = ["Undertone-macos.zip", "Undertone-windows-x86_64.zip", "Undertone-linux-x86_64.tar.gz"];
+const offered = existsSync(offeredFile)
+  ? readFileSync(offeredFile, "utf8").split("\n").map((l) => l.replace(/#.*/, "").trim()).filter(Boolean)
+  : [];
+for (const name of offered) if (!APP_FILES.includes(name)) fail(`${offeredFile} offers ${name}, which is not one of the apps (${APP_FILES.join(", ")})`);
+const built = appDir ? readdirSync(appDir).sort() : [];
+for (const name of built) {
+  if (!APP_FILES.includes(name)) fail(`${join(appDir, name)} is not one of the Undertone apps (${APP_FILES.join(", ")})`);
+  add(offered.includes(name) ? `undertone/app/${name}` : null, name, join(appDir, name));
+}
+const appsOnSite = built.filter((a) => offered.includes(a));
+
 mkdirSync(out, { recursive: true });
 for (const f of files) copyFileSync(f.source, join(out, f.asset));
 if (programs.length) {
   writeFileSync(join(out, "undertone-SHA256SUMS"), programs.map((p) => `${sha256(join(out, p))}  ${p}\n`).join(""));
   files.push({ path: "undertone/SHA256SUMS", asset: "undertone-SHA256SUMS", source: join(out, "undertone-SHA256SUMS") });
+}
+if (appsOnSite.length) {
+  writeFileSync(join(out, "undertone-app-SHA256SUMS"), appsOnSite.map((p) => `${sha256(join(out, p))}  ${p}\n`).join(""));
+  files.push({ path: "undertone/app/SHA256SUMS", asset: "undertone-app-SHA256SUMS", source: join(out, "undertone-app-SHA256SUMS") });
 }
 const served = files.filter((f) => f.path);
 writeFileSync(join(out, "site.sha256"), "# The files the site serves from this release (site/README.md): SHA-256, path on the site, release asset\n" +

@@ -31,7 +31,8 @@ const run = (cmd, args, env = {}) => new Promise((done) => {
 });
 const assemble = (out, dirs = {}) => run(process.execPath, [join(ROOT, ".github/scripts/assets.mjs"), out,
   "--site", dirs.site || SITE, "--apps", dirs.apps || APPS, "--kit", dirs.kit || KIT,
-  ...(dirs.program ? ["--program", dirs.program] : [])]);
+  ...(dirs.program ? ["--program", dirs.program] : []), ...(dirs.app ? ["--app", dirs.app] : []),
+  ...(dirs.offered ? ["--offered", dirs.offered] : [])]);
 
 // a build's outputs: the fixture packages as OpenPocket's (build/apps/gamut) and as the app starter's (build/apps/starter),
 // the catalog of the two, and the rescue kit
@@ -135,12 +136,39 @@ try {
   ok(delivered.code === 0 && readFileSync(join(PWWW, "undertone/undertone-macos"), "utf8") === "a Mac program" && existsSync(join(PWWW, "undertone/SHA256SUMS")),
     `site/release.sh puts the programs and their checksums at undertone/${delivered.code ? ":\n" + delivered.out : ""}`);
 
+  // the Undertone apps the app job built, for three systems: every one is an asset of the release, and the site serves
+  // only those the owner's offered.txt names, the systems the app was tried on a pedal on
+  const APPDIR = join(TMP, "apps-built"), OFFERED = join(TMP, "offered.txt"), OUTA = join(TMP, "release-app");
+  mkdirSync(APPDIR);
+  for (const [name, bytes] of [["Undertone-macos.zip", "a Mac app"], ["Undertone-windows-x86_64.zip", "a Windows app"], ["Undertone-linux-x86_64.tar.gz", "a Linux app"]]) writeFileSync(join(APPDIR, name), bytes);
+  writeFileSync(OFFERED, "# tried on a pedal\nUndertone-linux-x86_64.tar.gz  # on Ubuntu\n");
+  const withApp = await assemble(OUTA, { app: APPDIR, offered: OFFERED });
+  ok(withApp.code === 0, `assets.mjs --app assembles the apps too${withApp.code ? ":\n" + withApp.out : ""}`);
+  ok(["Undertone-macos.zip", "Undertone-windows-x86_64.zip", "Undertone-linux-x86_64.tar.gz"].every((a) => existsSync(join(OUTA, a))),
+    "every app the app job built is an asset of the release, the offered or not");
+  const appLines = readFileSync(join(OUTA, "site.sha256"), "utf8").split("\n").filter((l) => /Undertone-|undertone-app/.test(l)).map((l) => l.split(/\s+/));
+  ok(JSON.stringify(appLines.map(([, p, a]) => `${p} ${a}`).sort()) === JSON.stringify(["undertone/app/SHA256SUMS undertone-app-SHA256SUMS",
+    "undertone/app/Undertone-linux-x86_64.tar.gz Undertone-linux-x86_64.tar.gz"]),
+  "site.sha256 puts only the offered app, and the list of the offered, on the site");
+  ok(readFileSync(join(OUTA, "undertone-app-SHA256SUMS"), "utf8") === `${sha256(join(APPDIR, "Undertone-linux-x86_64.tar.gz"))}  Undertone-linux-x86_64.tar.gz\n`,
+    "undertone-app-SHA256SUMS lists the offered app and no other");
+  const OUTN = join(TMP, "release-app-none");
+  const noneOffered = await assemble(OUTN, { app: APPDIR, offered: join(ROOT, "undertone-cli/app/offered.txt") });
+  ok(noneOffered.code === 0 && !existsSync(join(OUTN, "undertone-app-SHA256SUMS")) && !readFileSync(join(OUTN, "site.sha256"), "utf8").includes("Undertone-"),
+    "with the repository's offered.txt, as it stands, no app is on the site and no list of apps is made");
+
   // 3. what the assembler refuses
   const no = async (what, out, dirs, says) => {
     const r = await assemble(out, dirs);
     ok(r.code !== 0 && says.test(r.out), `assets.mjs refuses ${what}${r.code === 0 ? ": it assembled" : says.test(r.out) ? "" : ":\n" + r.out}`);
   };
   await no("a folder that is not empty", OUT, {}, /is not empty/);
+  const BADAPP = join(TMP, "bad-app"), BADOFFER = join(TMP, "bad-offered.txt");
+  mkdirSync(BADAPP);
+  writeFileSync(join(BADAPP, "Undertone.exe"), "x");
+  await no("a file of the app folder that is not one of the Undertone apps", join(TMP, "out-badapp"), { app: BADAPP }, /is not one of the Undertone apps/);
+  writeFileSync(BADOFFER, "Undertone-beos.zip\n");
+  await no("an offered app that is not one of the Undertone apps", join(TMP, "out-badoffer"), { offered: BADOFFER }, /offers Undertone-beos\.zip/);
   const BAD = join(TMP, "bad-apps");
   cpSync(APPS, BAD, { recursive: true });
   writeFileSync(join(BAD, "starter", "starter-PocketX_901.fwsc"), "not the package");

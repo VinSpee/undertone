@@ -190,6 +190,30 @@ the installer page looks for them. It needs only Python 3. The same sources give
 `rescue/kit.sha256` pins them. [`rescue/README.md`](../rescue/README.md) has the rules for changing the kit and for
 building the full kit.
 
+## The Undertone app
+
+> **Status.** New, and not yet offered on the installer page: it has run against simulated pedals only. It is
+> offered for a system once it has been tried on a real pedal on that system.
+
+The Undertone app does what `undertone` does, rescue, install and check, in a window with a button for each choice,
+for people who never open a terminal. It is a folder or app with two programs that must stay together: the window,
+which never runs as an administrator, and `undertone`, which it starts when a step needs the right and which does the
+work on the pedal. The window asks for the right through your system's own dialog, so no password goes through it.
+
+| Your computer | The file | Open it | The dialog |
+| --- | --- | --- | --- |
+| Any Mac | `Undertone-macos.zip` | Unzip, move `Undertone.app` to Applications, open it | your password |
+| Windows | `Undertone-windows-x86_64.zip` | Unzip the whole folder, open `Undertone.exe` | "Do you want to allow this app to make changes?" |
+| Linux on a PC | `Undertone-linux-x86_64.tar.gz` | `tar xzf` it, run `Undertone/Undertone` | your password, from your desktop's own dialog |
+
+The app is not signed, as `undertone` is not. A Mac refuses to open it until you open System Settings, Privacy &
+Security, and click Open Anyway. Windows may show "Windows protected your PC": click More info, then Run anyway; on a PC
+with Smart App Control turned on Windows blocks it with no way to run it. On Windows install is refused, as in
+`undertone`. On Linux the password dialog is `pkexec`'s, so the desktop needs a polkit agent, which GNOME, KDE and
+others run; with none, the window says it could not start and you can use `sudo ./Undertone/undertone-helper` in a
+terminal instead. The window is built on Ubuntu 24.04: it needs that release's C library or a newer one, and a Vulkan
+graphics driver. Backups go to `OpenPocket-rescue` in your home folder, as for `undertone`.
+
 ## undertone as one program
 
 > **Status.** New, and run against simulated pedals only: not yet on a real pedal, and not on Windows at all. The

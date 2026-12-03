@@ -9,6 +9,8 @@ name: release
 #   - Run by hand: the same build, its files kept as the workflow artifact release-files, and no release.
 # The `program` job builds undertone as one program (undertone-cli/) for each system; `files` adds what it built to the
 # release's files and to the site's list. A system whose build did not finish is left out, and the release goes on.
+# The `app` job builds the Undertone app for each system; its files are in the release, and the site offers those that
+# undertone-cli/app/offered.txt names, the systems the app has been tried on a pedal on.
 # A tag created with the workflow's token starts no workflow, so the main branch's run builds the files itself.
 on:
   push:
@@ -103,8 +105,82 @@ jobs:
           path: ${{ runner.temp }}/program/
           if-no-files-found: error
 
+  app:
+    needs: version
+    if: >-
+      !cancelled() && needs.version.result != 'failure' &&
+      (needs.version.outputs.tag != '' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, system: macos }
+          - { os: ubuntu-24.04, system: linux }
+          - { os: windows-2025, system: windows }
+    name: app (${{ matrix.system }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: undertone-cli
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          ref: ${{ needs.version.outputs.tag || github.ref }}
+          persist-credentials: false
+      - name: The toolchain of rust-toolchain.toml and the targets
+        run: |
+          rustup toolchain install
+          case "${{ matrix.system }}" in
+            macos) rustup target add aarch64-apple-darwin x86_64-apple-darwin ;;
+            linux) rustup target add x86_64-unknown-linux-musl ;;
+          esac
+      - name: Linux, the libraries of the window, and musl for the program (as in the undertone-cli workflow)
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q musl-tools pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libvulkan-dev
+          kh="$RUNNER_TEMP/kernel-headers" && mkdir -p "$kh"
+          ln -s /usr/include/linux /usr/include/asm-generic "/usr/include/$(uname -m)-linux-gnu/asm" "$kh/"
+          {
+            echo "CC_x86_64_unknown_linux_musl=musl-gcc"
+            echo "CFLAGS_x86_64_unknown_linux_musl=-idirafter $kh"
+            echo "LIBUDEV_NO_PKG_CONFIG=1"
+          } >> "$GITHUB_ENV"
+      - name: The app, tested, built and packed (undertone-cli/app/bundle.sh and package.sh)
+        run: |
+          dist="$RUNNER_TEMP/app" && mkdir -p "$dist"
+          case "${{ matrix.system }}" in
+            macos)
+              for t in aarch64-apple-darwin x86_64-apple-darwin; do
+                cargo build --locked --release --target "$t"
+                (cd app && cargo build --locked --release --target "$t")
+              done
+              app/bundle.sh "$RUNNER_TEMP/bundle" aarch64-apple-darwin x86_64-apple-darwin
+              ditto -c -k --keepParent "$RUNNER_TEMP/bundle/Undertone.app" "$dist/Undertone-macos.zip" ;;
+            linux)
+              (cd app && cargo test --locked)
+              cargo build --locked --release --target x86_64-unknown-linux-musl
+              (cd app && cargo build --locked --release --target x86_64-unknown-linux-gnu)
+              app/package.sh linux "$dist" x86_64-unknown-linux-gnu x86_64-unknown-linux-musl ;;
+            windows)
+              (cd app && cargo test --locked)
+              cargo build --locked --release --target x86_64-pc-windows-msvc
+              (cd app && cargo build --locked --release --target x86_64-pc-windows-msvc)
+              app/package.sh windows "$dist" x86_64-pc-windows-msvc x86_64-pc-windows-msvc ;;
+          esac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: app-${{ matrix.system }}
+          path: |
+            ${{ runner.temp }}/app/*.zip
+            ${{ runner.temp }}/app/*.tar.gz
+          if-no-files-found: error
+
   files:
-    needs: [version, program]
+    needs: [version, program, app]
     # after the version job created or found a tag without a release, for a pushed tag, and when run by hand; also when
     # the program of a system could not be built
     if: >-
@@ -134,10 +210,17 @@ jobs:
           pattern: program-*
           merge-multiple: true
           path: ${{ runner.temp }}/program
+      - name: The Undertone apps the `app` job built (none when it built none)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        continue-on-error: true
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/app
       - name: Assemble the release's files, with site.sha256 and SHA256SUMS
         run: |
-          mkdir -p "$RUNNER_TEMP/program"
-          node .github/scripts/assets.mjs "$RUNNER_TEMP/release-files" --program "$RUNNER_TEMP/program"
+          mkdir -p "$RUNNER_TEMP/program" "$RUNNER_TEMP/app"
+          node .github/scripts/assets.mjs "$RUNNER_TEMP/release-files" --program "$RUNNER_TEMP/program" --app "$RUNNER_TEMP/app"
       - name: Check the files against their own SHA256SUMS
         run: cd "$RUNNER_TEMP/release-files" && sha256sum -c SHA256SUMS
       - name: The release notes this commit's changelogs give

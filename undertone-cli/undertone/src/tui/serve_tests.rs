@@ -108,9 +108,16 @@ fn drive(
 
 fn keys(script: &'static [&'static str]) -> impl FnMut(&Screen) -> Vec<(bool, String)> {
     let mut at = 0;
-    move |_| {
+    move |screen| {
         at += 1;
-        vec![(false, script[at - 1].to_string())]
+        let key = script[at - 1];
+        assert!(
+            screen.choices.iter().any(|(k, _)| k == key),
+            "`{key}` is not a choice of `{}`: {:?}",
+            screen.title,
+            screen.choices
+        );
+        vec![(false, key.to_string())]
     }
 }
 
@@ -218,7 +225,8 @@ impl Lcg {
 
 /// Rule (undertone-cli/DESIGN.md, "An explicit answer before any write"): no erase or write reaches the pedal unless the
 /// person chose "yes, replace it" in this run. The app here answers at random: any key a screen offers, back, quit,
-/// "yes" on a screen that does not offer it, and, often, a second "yes" sent as an answer to the screen before.
+/// "yes" on a screen that does not offer it, and, often, a second "yes" sent as an answer to the screen before. It holds
+/// on the Windows route too, where the app raises the right itself.
 #[test]
 fn no_erase_or_write_reaches_the_pedal_unless_yes_was_chosen_in_this_run() {
     let mut rng = Lcg(0x5EED);
@@ -227,11 +235,15 @@ fn no_erase_or_write_reaches_the_pedal_unless_yes_was_chosen_in_this_run() {
         let mut asked = 0;
         let ran = drive(
             "serve-property",
-            flow(
-                if run % 2 == 0 { dark() } else { on_v23() },
-                &[if run % 2 == 0 { U } else { R }; 8],
-                &[],
-            ),
+            Flow {
+                // one run in four is on a Windows computer, whose route refuses an install and waits on the boot state only
+                windows: run % 4 == 3,
+                ..flow(
+                    if run % 2 == 0 { dark() } else { on_v23() },
+                    &[if run % 2 == 0 { U } else { R }; 8],
+                    &[],
+                )
+            },
             "menu",
             |screen| {
                 asked += 1;

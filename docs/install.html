@@ -216,6 +216,11 @@ code{font:500 14px var(--mono);background:var(--ink);color:var(--lime);padding:1
     <div class="row"><a class="go" id="kit" hidden></a></div>
     <p class="note" id="kitinfo" hidden><span id="kitfw"></span> SHA-256: <code id="kitsha"></code></p>
     <p class="note" id="kitnone" hidden><span data-t="kitnone">The rescue kit is not on this copy of the page. How to get or build it:</span> <a href="https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md#the-rescue-kit">the rescue guide</a></p>
+    <div id="app" hidden>
+      <p class="note" data-t="appnote">The Undertone app: the same rescue, install and check as a window with a button for each choice, for people who never open a terminal. It asks for your password (Windows: your permission) when it needs it. It has been tried on a real pedal on the systems below.</p>
+      <div class="row" id="apps"></div>
+      <p class="note"><a href="https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md#the-undertone-app" data-t="apphow">How to open the app on each system</a></p>
+    </div>
     <div id="program" hidden>
       <p class="note" data-t="prognote">New: undertone as one program, with nothing else to install, not even Python. Put it in the kit's folder, beside its firmware folder, and start it there. It has not been run on a real pedal yet: the kit's own undertone is the tested way.</p>
       <div class="row" id="programs"></div>
@@ -303,7 +308,7 @@ const T = {
     backoff: "Return to the official firmware", offknown: "Official file verified: ", offunknown: "Well-formed official file, unknown to this page: ",
     kitget: "Download the rescue kit", kitwith: "The kit holds the rescue tool and M-VAVE's official V20, V22 and V23 firmware.",
     kitwithout: "The kit holds the rescue tool. It does not hold M-VAVE's firmware: its firmware folder says where to get the official file.",
-    progget: "undertone for ",
+    progget: "undertone for ", appget: "Undertone app for ",
     e_notfound: "Pedal not found. Check the cable (data), close other MIDI apps (on Windows only one program at a time can use the pedal: M-EFCS, M-UPGRADE, a DAW, another tab with this page), then try again.",
     e_model: "This package is not for this pedal: ", e_lost: "The pedal was disconnected. Do not switch it off: plug the cable back in, then press Resume if the page shows update mode, else Install again.",
     e_stopped: "The pedal stopped answering before the update was finished. Do not switch it off: unplug the cable, plug it back in, then press Resume if the page shows update mode, else Install again.", e_noloader: "The update loader did not appear. Do not switch the pedal off: replug the cable, then press Resume.",
@@ -438,6 +443,28 @@ async function loadProgram() {
     }
     $("program").hidden = false;
   } catch (e) { log("undertone as one program: " + e.message); }
+}
+
+// the Undertone app, for the systems it has been tried on a pedal on (undertone/app/SHA256SUMS, which
+// .github/scripts/assets.mjs writes from undertone-cli/app/offered.txt): one download each, this computer's first
+const APPS = { "Undertone-macos.zip": "Mac", "Undertone-windows-x86_64.zip": "Windows", "Undertone-linux-x86_64.tar.gz": "Linux (x86-64)" };
+async function loadApp() {
+  try {
+    const r = await fetch("undertone/app/SHA256SUMS", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const lines = (await r.text()).split("\n").map((l) => l.trim().split(/\s+/)).filter(([sum, name]) => /^[0-9a-f]{64}$/.test(sum) && name in APPS);
+    if (!lines.length) throw new Error("no app listed");
+    const ua = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
+    const mine = ua.includes("mac") ? "Undertone-macos.zip" : ua.includes("win") ? "Undertone-windows-x86_64.zip" : "Undertone-linux-x86_64.tar.gz";
+    lines.sort(([, a], [, b]) => (b === mine) - (a === mine));
+    for (const [sum, name] of lines) {
+      const a = document.createElement("a");
+      a.className = name === mine ? "go" : "go alt"; a.href = "undertone/app/" + name; a.download = name;
+      a.textContent = t("appget") + APPS[name]; a.title = "SHA-256 " + sum;
+      $("apps").append(a);
+    }
+    $("app").hidden = false;
+  } catch (e) { log("the Undertone app: " + e.message); }
 }
 
 function showDev(d) {
@@ -664,6 +691,7 @@ setInterval(() => { if (lastDev && MODELS.includes(lastDev.id.model)) try { loca
 applyLang();
 loadKit();
 loadProgram();
+loadApp();
 loadOffers().then(() => showDev(lastDev));
 </script>
 <script>

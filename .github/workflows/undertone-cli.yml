@@ -215,7 +215,7 @@ jobs:
             undertone-cli/target
           key: undertone-app-${{ runner.os }}-${{ hashFiles('undertone-cli/app/Cargo.lock', 'undertone-cli/Cargo.lock', 'undertone-cli/rust-toolchain.toml') }}
           restore-keys: undertone-app-${{ runner.os }}-
-      - name: Format, lint and test the app (the test of the UAC script runs it for real: the runner is an administrator)
+      - name: Format, lint and test the app, which runs the UAC script for real (the runner is an administrator)
         working-directory: undertone-cli/app
         run: |
           cargo fmt --check
