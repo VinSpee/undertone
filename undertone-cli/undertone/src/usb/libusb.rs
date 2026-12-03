@@ -44,8 +44,13 @@ fn hint() -> &'static str {
     if crate::kit::as_root() { ROOT_HINT } else { SUDO_HINT }
 }
 
+/// libusb maps macOS's kIOReturnNotPermitted (the boot state's NeedsDeviceAccessEntitlement, refused even to root) to
+/// `Other`; treated as a transient miss it left the wait polling until its timeout.
 fn refused_access(e: rusb::Error) -> bool {
-    matches!(e, rusb::Error::Access | rusb::Error::Busy | rusb::Error::NotSupported)
+    matches!(
+        e,
+        rusb::Error::Access | rusb::Error::Busy | rusb::Error::NotSupported | rusb::Error::Other
+    )
 }
 
 /// The raw configuration descriptor, as the Python tools read it: GET_DESCRIPTOR (configuration 0), 512 bytes.
@@ -255,5 +260,16 @@ impl RecoveryDevice for LibusbRecovery {
             Err(rusb::Error::Timeout) => Ok(None),
             Err(e) => Err(transfer_error(e, "reply")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn macos_refusing_the_interface_claim_is_reported_not_polled() {
+        assert!(refused_access(rusb::Error::Other));
+        assert!(!refused_access(rusb::Error::NoDevice));
     }
 }
