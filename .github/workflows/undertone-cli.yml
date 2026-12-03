@@ -94,9 +94,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # The Macs are Intel runners: GitHub has too few hosted Apple silicon runners, and a job for one is often never
+        # started and is cancelled after 15 minutes ("The job was not acquired by Runner of type hosted").
         include:
-          - { target: aarch64-apple-darwin, os: macos-15, test: true }
-          - { target: x86_64-apple-darwin, os: macos-15, test: false }       # built on Apple silicon, not run there
+          - { target: aarch64-apple-darwin, os: macos-15-intel, test: false }   # built on Intel, not run there
+          - { target: x86_64-apple-darwin, os: macos-15-intel, test: true }
           - { target: x86_64-unknown-linux-musl, os: ubuntu-24.04, test: true }
           - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, test: true }
           - { target: x86_64-pc-windows-msvc, os: windows-2025, test: true }
@@ -139,7 +141,7 @@ jobs:
   # The Undertone app has a workspace of its own (app/Cargo.toml), so Rune never enters the program's build or lock.
   app:
     name: app (Undertone.app, universal)
-    runs-on: macos-15
+    runs-on: macos-15-intel   # Intel, as in `build`
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
@@ -154,8 +156,9 @@ jobs:
             ~/.cargo/git
             undertone-cli/app/target
             undertone-cli/target
-          key: undertone-app-${{ runner.os }}-${{ hashFiles('undertone-cli/app/Cargo.lock', 'undertone-cli/Cargo.lock', 'undertone-cli/rust-toolchain.toml') }}
-          restore-keys: undertone-app-${{ runner.os }}-
+          # with the runner's processor: a cache built on Apple silicon would be restored here and never replaced
+          key: undertone-app-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('undertone-cli/app/Cargo.lock', 'undertone-cli/Cargo.lock', 'undertone-cli/rust-toolchain.toml') }}
+          restore-keys: undertone-app-${{ runner.os }}-${{ runner.arch }}-
       - name: Format, lint and test the app
         working-directory: undertone-cli/app
         run: |
