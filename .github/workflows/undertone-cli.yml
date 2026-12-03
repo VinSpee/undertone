@@ -1,6 +1,7 @@
 name: undertone-cli
 # The Rust undertone (undertone-cli/DESIGN.md): the format and lint checks, then on each target of the matrix the tests
-# where the runner can run them, a release build and its size against the budget. It never publishes anything.
+# where the runner can run them, a release build and its size against the budget; and the Undertone app (undertone-cli/app/),
+# built universal for macOS with the program it starts. It never publishes anything.
 on:
   pull_request:
     paths: &paths
@@ -98,3 +99,46 @@ jobs:
           [ "$size" -le "$SIZE_BUDGET" ] || { echo "::error::$bin is $size bytes, over the budget of $SIZE_BUDGET"; exit 1; }
           case "${{ matrix.target }}" in *linux*) file "$bin" | grep -q 'static' || { file "$bin"; echo "::error::not static"; exit 1; };; esac
           if ${{ matrix.test }}; then "$bin" version; fi
+
+  # The Undertone app has a workspace of its own (app/Cargo.toml), so Rune never enters the program's build or lock.
+  app:
+    name: app (Undertone.app, universal)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The toolchain of rust-toolchain.toml and both Mac targets
+        run: rustup toolchain install && rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684   # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            undertone-cli/app/target
+            undertone-cli/target
+          key: undertone-app-${{ runner.os }}-${{ hashFiles('undertone-cli/app/Cargo.lock', 'undertone-cli/Cargo.lock', 'undertone-cli/rust-toolchain.toml') }}
+          restore-keys: undertone-app-${{ runner.os }}-
+      - name: Format, lint and test the app
+        working-directory: undertone-cli/app
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: The program and the window, for both kinds of Mac
+        run: |
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --locked --release --target "$t"
+            (cd app && cargo build --locked --release --target "$t")
+          done
+      - name: Undertone.app, ad hoc signed, and what is in it
+        run: |
+          app/bundle.sh "$RUNNER_TEMP/dist" aarch64-apple-darwin x86_64-apple-darwin | tee -a "$GITHUB_STEP_SUMMARY"
+          ditto -c -k --keepParent "$RUNNER_TEMP/dist/Undertone.app" "$RUNNER_TEMP/dist/Undertone-macos.zip"
+          "$RUNNER_TEMP/dist/Undertone.app/Contents/Resources/undertone" version
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: Undertone-macos
+          path: ${{ runner.temp }}/dist/Undertone-macos.zip
+          if-no-files-found: error
