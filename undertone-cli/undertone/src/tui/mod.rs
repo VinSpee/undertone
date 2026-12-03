@@ -127,10 +127,13 @@ pub fn serve(addr: &str, token: &str, start: &str, backups: Option<std::path::Pa
     if let Some(folder) = backups {
         world.backups = folder;
     }
-    world.update.get_or_insert_with(|| guide::UpdateWorld {
-        midi: Arc::new(crate::midi::system),
-        site: crate::update::site(),
-    });
+    // Linux has no MIDI here yet (src/midi.rs): the menu does not offer an update it cannot make
+    if cfg!(any(target_os = "macos", windows)) {
+        world.update.get_or_insert_with(|| guide::UpdateWorld {
+            midi: Arc::new(crate::midi::system),
+            site: crate::update::site(),
+        });
+    }
     serve_in(&mut view, world, start)
 }
 

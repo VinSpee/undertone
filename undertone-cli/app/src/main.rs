@@ -438,10 +438,9 @@ fn main() {
     }
     handle.update(move |s, _| s.looks = Some(look));
     let status = handle.clone();
-    let program = exe.clone();
     std::thread::spawn(move || {
         while looks.recv().is_ok() {
-            let found = pedal::read(&program);
+            let found = helper::find().map_or(Pedal::None, |program| pedal::read(&program));
             status.update(move |s, _| s.pedal = found);
         }
     });
