@@ -311,7 +311,8 @@ const diCut = (n) => (n === "full" ? di : di.slice(0, n));
   const impulse = ({ frames, pre, ch, rate }) => Array.from({ length: ch }, (_, c) => Float64Array.from({ length: frames }, (_, f) => {
     if (f < pre) return 0.003 * (R() - 0.5);
     const n = f - pre, tau = rate * 0.004;
-    return Math.exp(-n / tau) * (0.5 * Math.sin(0.21 * n * (c + 1)) + 0.4 * (R() - 0.5)) + (n === 0 ? 0.3 : 0);
+    // rounded to 1e-6: exp and sin differ in the last place between machines, which a 64-bit file would keep
+    return Math.round((Math.exp(-n / tau) * (0.5 * Math.sin(0.21 * n * (c + 1)) + 0.4 * (R() - 0.5)) + (n === 0 ? 0.3 : 0)) * 1e6) / 1e6;
   }));
   const wav = (o) => {
     const sig = impulse(o), peak = Math.max(...sig.map((s) => Math.max(...s.map(Math.abs)))), gain = 0.9 / peak;
