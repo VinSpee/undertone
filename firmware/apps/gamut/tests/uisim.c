@@ -539,17 +539,15 @@ static int start_screens(const char *d)
     op_diag.magic = OPD_MAGIC; op_diag.stage = ST_OK; op_diag.crash_seen = 0; op_diag.safe = 0;
     op_pwr.vdc0 = 49; op_pwr.sys0 = 33; op_pwr.rst = 1; op_pwr.pinr = 0;
     poison(); CHECK(start_run() == 0, "start: a start after a good one is not in safe mode"); shot(d, "boot");
-    CHECK(!count_col(0, 0, 240, 240, POISON) && !count_col(0, 0, 240, 240, C_AMBER), "start: the whole screen is drawn, and nothing warns");
-    CHECK(count_col(100, 40, 60, 60, C_LAMP) && count_col(100, 52, 42, 42, C_GRILLE), "start: the mark, its lamp lit");
-    CHECK(count_col(0, 166, 240, 16, C_HOUSING) && count_col(0, 200, 240, 13, C_LABEL) && count_col(0, 216, 240, 13, C_LABEL), "start: STARTING, then the supplies and the reset's cause, small");
-    ft_box(0, 0, 240, "gamut", &GF_NM, C_HOUSING, C_GROUND, 1);
-    CHECK(same_px(0, 110, 0, 0, 240, 33), "start: the name is the word gamut, in small letters");
+    CHECK(!count_col(0, 0, 240, 240, POISON), "start: the whole screen is drawn");
+    CHECK(count_col(11, 52, 218, 46, C_LAMP) && count_col(104, 155, 32, 2, C_LAMP), "start: Option 4 badge lit and readiness bar locked");
+    CHECK(count_col(0, 134, 240, 16, C_HOUSING) && count_col(0, 200, 240, 13, C_LABEL) && count_col(0, 216, 240, 13, C_LABEL), "start: STARTING, then the supplies and the reset's cause, small");
     op_pwr.rst = 3; poison(); start_run();              /* (two causes at once: the line still fits, in the narrower face) */
-    /* a start that did not finish: the report for 12 s (the 7th wait is its first), then safe mode */
+    /* a start that did not finish: the report for 12 s (the 18th wait is its first, after 17 boot-anim waits), then safe mode */
     op_diag.stage = ST_RUN; op_diag.blocks = 4294967295u; op_diag.load = 999; op_diag.peak = 999; op_diag.nans = 99999; op_diag.c1 = 99999; op_diag.loops = 4294967295u;
-    op_pwr.rst = 4; waits = 0; wait_shot = 7;
+    op_pwr.rst = 4; waits = 0; wait_shot = 18;
     poison(); CHECK(start_run() == 1 && op_diag.safe == 1, "start: after a start that did not finish: safe mode"); shot(d, "boot_safe_mode");
-    CHECK(!count_col(0, 0, 240, 240, POISON) && count_col(0, 146, 240, 13, C_AMBER) && !count_col(0, 160, 240, 80, C_LABEL), "start: safe mode is said in amber, without the start's figures");
+    CHECK(!count_col(0, 0, 240, 240, POISON) && count_col(0, 110, 240, 13, C_AMBER) && !count_col(0, 130, 240, 110, C_LABEL), "start: safe mode is said in amber, without the start's figures");
     show_wait(); shot(d, "boot_start_failed");
     CHECK(!count_col(0, 0, 240, 240, POISON) && count_col(0, 0, 240, 30, C_AMBER) > 240 * 20 && px_at(16, 9, C_GRAPHITE) && count_col(30, 4, 204, 22, C_GRAPHITE),
           "start: the report: an amber band, the sign, LAST START FAILED in graphite");
@@ -565,12 +563,12 @@ static int start_screens(const char *d)
           "crash: graphite on amber and nothing else, with the sign");
     CHECK(count_col(64, 40, 64, 8, C_GRAPHITE) && count_col(8, 136, 176, 8, C_GRAPHITE) && count_col(8, 152, 144, 8, C_GRAPHITE), "crash: the figures, and what to do");
     op_diag.stage = ST_OK; op_diag.blocks = 2210; op_diag.load = 71; op_diag.peak = 96; op_diag.nans = 0; op_diag.c1 = 1; op_diag.loops = 18842;
-    waits = 0; wait_shot = 7;
+    waits = 0; wait_shot = 18;
     poison(); CHECK(start_run() == 1, "start: after a crash: safe mode"); show_wait(); shot(d, "boot_start_failed_crash");
     CHECK(!count_col(0, 0, 240, 240, POISON) && count_col(104, BF_Y0 + 9 * BF_DY, 132, 13, C_HOUSING) && BF_Y0 + 9 * BF_DY + 13 <= F_Y, "start: a crash: ten lines, its pc, return address, uptime and DBG among them");
     wait_shot = 0;
     poison(); ui_uboot_show(); shot(d, "uboot");
-    CHECK(!count_col(0, 0, 240, 240, POISON) && !count_col(0, 0, 240, 240, C_LAMP) && count_col(104, 50, 40, 50, C_LAMP_OFF), "rescue mode: the whole screen, the mark's lamp unlit");
+    CHECK(!count_col(0, 0, 240, 240, POISON) && !count_col(0, 0, 240, 240, C_LAMP) && count_col(11, 52, 218, 46, C_LAMP_OFF), "rescue mode: the whole screen, the badge lamp unlit");
     return 0;
 }
 

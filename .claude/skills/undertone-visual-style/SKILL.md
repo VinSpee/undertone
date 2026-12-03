@@ -46,16 +46,27 @@ python3 .claude/skills/undertone-visual-style/scripts/ink_separate.py \
 
 Verify the script prints only the pure spot-ink RGB values (`[11, 11, 10]`, `[196, 245, 66]`, and optionally `[0, 116, 122]`).
 
-## 3. Wordmark & Header Lockup (Inverted Lime + `FA-007` Flourish)
+## 3. Wordmark & Header Lockup (Inverted Lime + `FA-007` Dip-Pen Flourish)
 
-The poster header drops the website's solid black navbar box so the wordmark sits directly on Bone paper and integrates with the illustration:
+The canonical Undertone logo drops any solid rectangle box and integrates directly with the `FA-007` illustration language (saved in `references/logo-light.svg` for Bone/light surfaces and `references/logo-dark.svg` for `#0b0b0a` dark navbars):
 
-- **Typeface**: `Anybody` (`font-weight: 900`, `font-variation-settings: "wdth" 130`, `letter-spacing: -0.01em`, all caps).
+- **Typeface**: `Anybody` (`font-weight: 900`, `font-variation-settings: "wdth" 130`, `letter-spacing: -0.01em`, `81.9px` inside the `796×164` viewBox, all caps).
 - **Three-layer SVG lockup** (so outlines never choke interior counters):
-  1. **Upper-right registration offset**: `#00747a` Deep Teal (`dx: +8`, `dy: -7` in the `796×146` viewBox).
-  2. **Lower-left cast shadow**: `#0b0b0a` solid Black (`dx: -9`, `dy: +10`).
+  1. **Upper-right registration offset**: `#00747a` Deep Teal on light grounds (`#f2f0e9` Bone on `#0b0b0a` dark navbars), shifted `(+8, -7)`.
+  2. **Lower-left cast shadow**: `#0b0b0a` solid Black on light grounds (`#00747a` Deep Teal on dark navbars), shifted `(-9, +10)`.
   3. **Front letterforms**: `#c4f542` Electric Lime fill with a `6.5px` `#0b0b0a` Black stroke (`stroke-linejoin: round; paint-order: stroke fill`).
-- **Illustrative flourish frame**: Surround the wordmark edges and baseline with pure `#0b0b0a` + `#c4f542` vector scratch-ink speed lines, jagged lime spark barbs, ink splatters, and a whip-like broken dip-pen underline matching the illustration's pen weight. See `references/poster-template.html` for the canonical SVG paths.
+- **Authentic `FA-007` dip-pen flourishes** (never use uniform straight stick rays, smooth geometric curves, or round `<circle>` dots):
+  - **Light-ground hero/poster lockup (`references/logo-light.svg`)**: Needle-pointed jagged Z-lightning bolts with loose off-register `#c4f542` fills and tapered `#0b0b0a` dip-pen outlines, coiled wire spring squiggles, an irregular needle-spiky guitar-waveform seismograph underline over loose `#c4f542` brush swipes, and asymmetric lumpy ink-blot splatter clusters.
+  - **Dark-navbar compact lockup (`references/logo-dark.svg`)**: Simplified `#c4f542` jagged Z-bolts and seismograph baseline around the same inverted lime wordmark so it remains razor-legible at `32px`–`38px` bar height.
+  - **Cut-out / knockout (`references/logo-cutout.svg`, `assets/logo/undertone-logo-cutout.svg`)**: Font-independent pure-vector paths (`currentColor`, default `#0b0b0a`) with letter interiors punched out transparent via SVG mask so any colored surface shines through cleanly.
+  - **Single-color silhouette (`references/logo-silhouette.svg`, `assets/logo/undertone-logo-silhouette.svg`)**: Pure 1-ink solid vector silhouette (`currentColor`, no masks or hairlines) for silkscreen, laser etching, enclosure markings, vinyl cutting, and monochrome merch.
+
+### Sibling Sub-Brand Logos (`assets/logo/` & `references/`)
+
+Both sub-brands share the exact `Anybody` (`900`, `wdth: 130`) outlined wordmark and `FA-007` tapered dip-pen vocabulary, each grounded in its own firmware colors:
+
+- **Gamüt — Amp Grille Appliance** (`gamut-logo-color.svg`, `gamut-logo-cutout.svg`, `gamut-logo-silhouette.svg`): Slightly skewed hand-inked dark speaker-cabinet housing (`#0b0b0a`) with cross-hatched pen depth, a 16-hole Braun grille (15 transparent punched holes + 1 lit `#5abe52` Lamp Green pilot LED), Housing Bone (`#f6f6ee`) letters, and Warm Amber (`#f6b824`) offset.
+- **PALETTE — Four-Ink Paint Run-Off** (`palette-logo-color.svg`, `palette-logo-dark.svg`, `palette-logo-cutout.svg`, `palette-logo-silhouette.svg`): Bone letters outlined in Black ink with wet hand-inked paint drips and splashes in PALETTE's four real module colors (`#ff3131` Character, `#ffce00` Movement, `#4ae35a` Diffusion, `#3aaaff` Texture). Use `palette-logo-dark.svg` on `#0b0b0a` dark surfaces.
 
 ## 4. Typography System & Hierarchy
 

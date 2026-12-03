@@ -4,27 +4,88 @@
  * report of one that failed (base/boot_screens.h), a crash (base/diag.h), the rescue mode (px_usb.h). After ui.h.
  */
 #pragma once
+#include "ui_sprite.h"
 
-/* a start: the mark with its lamp, the name in small letters, the version, then the supplies as found and why the chip
- * last reset, small, for a photo. safe: the start after one that failed, which keeps the effects off */
+/* a start: Undertone credit + Option 4 GAMÜT Amp Grille badge. safe == 0 paints the cold power-on frame for
+ * ui_boot_anim() to warm up inside the 600 ms boot hold; safe == 1 draws the settled safe-mode screen directly. */
 static void ui_boot_show(int safe)
 {
-    char l[80], h[9];
+    const uint32_t bx = (240u - SP_GAMUT_BOOT.w) / 2u, by = 52u;
     lcd_rect(0, 0, 240, 240, C_GROUND);
-    ui_grille(100, 52, 6, 12, 9, 1, C_GRILLE, C_GROUND);
-    ui_box(0, 110, 240, OP_NAME, &GF_NM, C_HOUSING, C_GROUND, 1 | UI_LC);
+    ft_box(0, 22, 240, "undertone", &GF_MS, C_LABEL, C_GROUND, 1);
+    lcd_rect(104, 39, 32, 1, C_RIM);
+    if (safe) {
+        char l[40];
+        ui_sprite4(bx, by, &SP_GAMUT_BOOT, SP_GAMUT_PAL_OFF);
+        l[0] = 0; b_str(l, OP_VERSION); b_str(l, " safe mode");
+        ui_box(0, 110, 240, l, &GF_MS, C_AMBER, C_GROUND, 1 | UI_LC);
+        return;
+    }
+    uint16_t pal[16];
+    const uint16_t c_ink = 0x0841u;
+    for (int i = 0; i < 16; i++) pal[i] = SP_GAMUT_PAL_LIT[i];
+    pal[3] = C_RIM; pal[14] = ft_mix(C_RIM, c_ink, 7);
+    for (int i = 4; i <= 6; i++) pal[i] = ft_mix(SP_GAMUT_PAL_LIT[i], c_ink, 3);
+    for (int i = 7; i <= 10; i++) pal[i] = c_ink;
+    for (int i = 11; i <= 13; i++) pal[i] = SP_GAMUT_PAL_OFF[i];
+    ui_sprite4(bx, by, &SP_GAMUT_BOOT, pal);
+}
+/* tube warm-up & pilot lamp ignition inside the 600 ms boot hold (17 waits, 0 B extra flash, 0 B static RAM) */
+static void ui_boot_anim(void)
+{
+    const uint32_t bx = (240u - SP_GAMUT_BOOT.w) / 2u, by = 52u;
+    const uint16_t c_ink = 0x0841u, c_lamp_bloom = 0x8F70u;
+    uint16_t pal[16];
+    char l[80], h[9];
+    static const uint8_t BONE_CURVE[6]  = { 5, 8, 11, 13, 15, 15 };
+    static const uint8_t AMBER_CURVE[6] = { 1, 3,  6, 10, 13, 15 };
+    static const uint8_t HOLE_CURVE[6]  = { 3, 6,  9, 12, 15, 15 };
+    static const uint32_t READY_W[6]    = { 6, 16, 26, 36, 34, 32 };
+
+    for (int f = 0; f < 6; f++) {
+        fm1_wdt_feed(); fm1_delay_ms(30);
+        uint32_t tb = BONE_CURVE[f], ta = AMBER_CURVE[f], th = HOLE_CURVE[f];
+        for (int i = 0; i < 16; i++) pal[i] = SP_GAMUT_PAL_LIT[i];
+        pal[3] = ft_mix(SP_GAMUT_PAL_LIT[3], C_RIM, th);
+        pal[14] = ft_mix(SP_GAMUT_PAL_LIT[14], c_ink, th);
+        for (int i = 4; i <= 6; i++) pal[i] = ft_mix(SP_GAMUT_PAL_LIT[i], c_ink, tb);
+        for (int i = 7; i <= 10; i++) pal[i] = ft_mix(SP_GAMUT_PAL_LIT[i], c_ink, ta);
+        for (int i = 11; i <= 13; i++) pal[i] = SP_GAMUT_PAL_OFF[i];
+        ui_sprite4_sub(bx + 10u, by, &SP_GAMUT_BOOT, 10u, 0u, SP_GAMUT_BOOT.w - 20u, SP_GAMUT_BOOT.h, pal);
+    }
+    /* pilot lamp ignition: 1-frame phosphor bloom, then settle to exact C_LAMP */
+    for (int i = 0; i < 16; i++) pal[i] = SP_GAMUT_PAL_LIT[i];
+    pal[13] = c_lamp_bloom; pal[12] = ft_mix(c_lamp_bloom, c_ink, 11); pal[11] = ft_mix(c_lamp_bloom, c_ink, 6);
+    ui_sprite4(bx, by, &SP_GAMUT_BOOT, pal);
+    fm1_wdt_feed(); fm1_delay_ms(35);
+
+    pal[13] = ft_mix(c_lamp_bloom, SP_GAMUT_PAL_LIT[13], 7); pal[12] = ft_mix(pal[13], c_ink, 11);
+    ui_sprite4_sub(bx, by, &SP_GAMUT_BOOT, 0u, 0u, 52u, SP_GAMUT_BOOT.h, pal);
+    fm1_wdt_feed(); fm1_delay_ms(30);
+
+    ui_sprite4_sub(bx, by, &SP_GAMUT_BOOT, 0u, 0u, 52u, SP_GAMUT_BOOT.h, SP_GAMUT_PAL_LIT);
     l[0] = 0; b_str(l, OP_VERSION);
-    if (safe) b_str(l, " safe mode");
 #if OP_BLE_TEST
-    else b_str(l, " ble test");
+    b_str(l, " ble test");
 #endif
-    ui_box(0, 146, 240, l, &GF_MS, safe ? C_AMBER : C_LABEL, C_GROUND, 1 | UI_LC);
-    if (safe) return;
-    ft_box(0, 166, 240, "starting", &GF_LB, C_HOUSING, C_GROUND, 1);
+    ui_box(0, 110, 240, l, &GF_MS, C_LABEL, C_GROUND, 1 | UI_LC);
+    fm1_wdt_feed(); fm1_delay_ms(35);
+
+    ft_box(0, 134, 240, "starting", &GF_LB, C_HOUSING, C_GROUND, 1);
+    fm1_wdt_feed(); fm1_delay_ms(30);
+
+    for (int f = 0; f < 6; f++) {
+        uint32_t w = READY_W[f], x = 120u - w / 2u;
+        lcd_rect(96, 155, x - 96u, 2, C_GROUND);
+        lcd_rect(x, 155, w, 2, C_LAMP);
+        lcd_rect(x + w, 155, 144u - (x + w), 2, C_GROUND);
+        fm1_wdt_feed(); fm1_delay_ms(25);
+    }
     l[0] = 0; b_str(l, "pwr "); b_num(l, op_pwr.vdc0); b_str(l, " "); b_num(l, op_pwr.sys0); b_str(l, " (boot levels)");
     ft_box(0, 200, 240, l, &GF_MS, C_LABEL, C_GROUND, 1);
     l[0] = 0; b_str(l, "rst "); rst_names(l, op_pwr.rst); ui_lower(l); b_str(l, " pinr "); hex8(h, op_pwr.pinr); b_str(l, h + 6);
-    ft_box(0, 216, 240, l, ft_width(&GF_MS, l) <= 240u ? &GF_MS : &GF_LB, C_LABEL, C_GROUND, 1);   /* (several causes at once: the narrower face) */
+    ft_box(0, 216, 240, l, ft_width(&GF_MS, l) <= 240u ? &GF_MS : &GF_LB, C_LABEL, C_GROUND, 1);
+    fm1_wdt_feed(); fm1_delay_ms(140);
 }
 /* a line of the report: its label in grey, its value in housing, the values in one column unless one is too long for it */
 #define BF_Y0 78u                      /* the report's 1st line of figures; ten lines at most, BF_DY apart, end above the footer */
@@ -82,11 +143,13 @@ static void ui_fault_show(const fm1_crash_t *c)
     lcd_text(8, 136, "photograph this screen", C_GRAPHITE, C_AMBER, 1);
     lcd_text(8, 152, "the pedal restarts", C_GRAPHITE, C_AMBER, 1);
 }
-/* the chip's USB rescue mode (the installer's soft key): the mark, its lamp unlit, since no sound passes */
+/* the chip's USB rescue mode (the installer's soft key): same Option 4 bitmap with unlit rescue palette (0 extra flash) */
 static void ui_uboot_show(void)
 {
     lcd_rect(0, 0, 240, 240, C_GROUND);
-    ui_grille(104, 60, 4, 9, 7, 0, C_GRILLE, C_GROUND);
-    ft_box(0, 104, 240, "uboot", &GF_TX, C_HOUSING, C_GROUND, 1);
-    ft_box(0, 132, 240, "rescue mode over usb", &GF_LB, C_LABEL, C_GROUND, 1);
+    ft_box(0, 22, 240, "undertone", &GF_MS, C_LABEL, C_GROUND, 1);
+    lcd_rect(104, 39, 32, 1, C_RIM);
+    ui_sprite4((240u - SP_GAMUT_BOOT.w) / 2u, 52, &SP_GAMUT_BOOT, SP_GAMUT_PAL_OFF);
+    ft_box(0, 116, 240, "uboot", &GF_TX, C_HOUSING, C_GROUND, 1);
+    ft_box(0, 144, 240, "rescue mode over usb", &GF_LB, C_LABEL, C_GROUND, 1);
 }

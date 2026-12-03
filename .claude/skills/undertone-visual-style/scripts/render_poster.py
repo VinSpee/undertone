@@ -26,7 +26,7 @@ def render_poster(
     width: int = 900,
     height: int = 1200,
     scale: int = 2,
-    svg_wordmark_target: float = 716.0,
+    svg_wordmark_target: float = 692.0,
 ) -> None:
     html_abs = html_path.resolve()
     out_abs = out_path.resolve()

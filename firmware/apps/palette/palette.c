@@ -16,6 +16,7 @@
 #define A_CH 2                          /* its sound has a left and a right side (base/audio.h) */
 #include "base/board.h"                 /* the chip, the pins, the screen and its text */
 #include "base/controls.h"              /* the controls' pins, the ADC, the MASTER knob */
+#include "ui_hooks.h"                   /* PALETTE's Option 1 boot, animation, failed-start and rescue screen hooks */
 #include "base/diag.h"                  /* the crash screen, the boot stages kept across a reset */
 #include "base/audio.h"                 /* the I2S, a_input, dsp_out, dsp_load, a_output */
 static void app_sound(const float *in, float *out);   /* app.h */
@@ -29,6 +30,7 @@ static void app_sound_reset(void);
 #include "base/midi.h"                  /* the MIDI ring read, each message to app_midi */
 #include "base/input.h"                 /* the controls as events: app_turn, app_button, app_master */
 #include "base/product.h"               /* the product's descriptor, INFO, app_editor's frames */
+#include "ui_boot.h"                    /* PALETTE's Option 1 Four-Ink Paint Run-Off boot & rescue screens */
 #include "base/loop.h"                  /* base_begin, base_go, base_loop */
 #include "app.h"                        /* the app */
 #include "base/start.h"                 /* fm1_cstart: it calls app_main, below */

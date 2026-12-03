@@ -31,7 +31,11 @@
     }
 #endif
 #endif
+#ifdef OP_BOOT_ANIM
+    OP_BOOT_ANIM();
+#else
     for (int i = 0; i < 6; i++) { fm1_wdt_feed(); fm1_delay_ms(100); }
+#endif
     /* --- report of the previous boot, if it did not finish (or crashed) --- */
     int safe = 0;
     {
