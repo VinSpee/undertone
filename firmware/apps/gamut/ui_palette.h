@@ -15,5 +15,5 @@
 #define C_LAMP     0x5DEA              /* the lamp, lit */
 #define C_LAMP_OFF 0x29C5              /* the lamp, unlit */
 #define C_LAMP_KEY 0x3C47              /* the lamp lit on a housing key (the bright one reads at 2.2:1 there, this at 4.0:1) */
-#define C_AMBER    0xF715              /* a note or a warning */
+#define C_AMBER    0xF5C4              /* Warm Tube Amber (#f6b824): a note or a warning (7.5:1 vs graphite, 10.8:1 vs ground) */
 #define C_GRAPHITE 0x2966              /* text on housing and on amber (never on the plate: they are one RGB565 value) */

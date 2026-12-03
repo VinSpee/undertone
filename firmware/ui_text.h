@@ -73,3 +73,29 @@ static void ui_rbox(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t r, 
     }
     lcd_rect(x, y + r, w, h - 2u * r, col);
 }
+
+/* 4-bit palette-indexed sprite (XIP flash, 0 B static RAM; tools/mksprite.py): streams a sub-rectangle through a 16-entry RGB565 LUT */
+typedef struct { uint16_t w, h; const uint8_t *bits; } op_sprite4;
+static void ui_sprite4_sub(uint32_t dx, uint32_t dy, const op_sprite4 *sp,
+                           uint32_t sx, uint32_t sy, uint32_t sw, uint32_t sh, const uint16_t pal[16])
+{
+    if (sx >= sp->w || sy >= sp->h || sw == 0u || sh == 0u) return;
+    if (sx + sw > sp->w) sw = sp->w - sx;
+    if (sy + sh > sp->h) sh = sp->h - sy;
+    uint32_t stride = (sp->w + 1u) >> 1;
+    lcd_win(dx, dy, sw, sh);
+    for (uint32_t r = 0; r < sh; r++) {
+        const uint8_t *row = sp->bits + (sy + r) * stride;
+        for (uint32_t c = 0; c < sw; c++) {
+            uint32_t sc = sx + c;
+            uint8_t b = row[sc >> 1];
+            lcd_px(pal[(sc & 1u) ? (b & 15u) : (b >> 4)]);
+        }
+        if ((r & 7u) == 7u) fm1_wdt_feed();
+    }
+    lcd_end();
+}
+static void ui_sprite4(uint32_t x, uint32_t y, const op_sprite4 *sp, const uint16_t pal[16])
+{
+    ui_sprite4_sub(x, y, sp, 0u, 0u, sp->w, sp->h, pal);
+}

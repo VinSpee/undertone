@@ -12,41 +12,36 @@
 <title>Install Gamut or PALETTE on a Pocket X or BlackBox</title>
 <meta name="description" content="Install Gamut (formerly OpenPocket) or PALETTE on a Donner Pocket X or M-VAVE BlackBox from Chrome or Edge, over USB, and rescue a pedal that will not start.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Anybody waits for its own file (display=block): its fallback sets the big headings wider, and swapping it in late moved the page -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,300..900&display=block">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
 <style>
 body{font-size:17px;line-height:1.55;padding-bottom:64px}
 .wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding:clamp(32px,6vh,56px) max(16px,env(safe-area-inset-left,0px)) 0 max(16px,env(safe-area-inset-right,0px))}
-header.page{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:6px solid var(--ink);padding-bottom:20px;margin-bottom:8px}
-h1{margin:0;font:900 clamp(48px,8.4vw,104px)/.86 var(--disp);font-variation-settings:"wdth" 66;letter-spacing:-.01em;text-transform:uppercase;text-wrap:balance}
-.tag{margin:16px 0 0;max-width:56ch;font-size:19px;line-height:1.5;text-wrap:pretty}
-a.edlink{font:800 16px/1 var(--disp);font-variation-settings:"wdth" 112;padding:14px 18px;border:3px solid var(--ink);text-decoration:none;transition:transform .12s var(--ease)}
-@media (hover:hover){a.edlink:hover{transform:translateY(-3px)}}
-.card{background:#f9f8f3;border:3px solid var(--ink);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
-.card h2{margin:0;font:850 clamp(24px,2.6vw,32px)/1.05 var(--disp);font-variation-settings:"wdth" 88;text-transform:uppercase;display:flex;align-items:baseline;gap:16px}
-.card h2 b{font:900 clamp(44px,5vw,60px)/.8 var(--disp);font-variation-settings:"wdth" 120;min-width:1.1ch}
+header.page{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:20px;margin-bottom:8px}
+h1{margin:0;font-family:var(--disp);font-weight:900;font-size:clamp(38px,6vw,72px);line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
+.tag{margin:14px 0 0;max-width:56ch;font-size:18px;line-height:1.52;color:var(--grey);text-wrap:pretty}
+a.edlink{font:700 15px/1.15 var(--text);padding:13px 18px;border:2.5px solid var(--ink);text-decoration:none;transition:transform .12s var(--ease),background-color .12s var(--ease),color .12s var(--ease)}
+@media (hover:hover){a.edlink:hover{transform:translateY(-2px);background:var(--ink);color:var(--lime)}}
+.card{background:#f7f6ef;border:2.5px solid var(--ink);padding:24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card h2{margin:0;font-family:var(--disp);font-weight:900;font-size:clamp(24px,2.6vw,32px);line-height:1.12;letter-spacing:-.02em;display:flex;align-items:baseline;gap:14px}
+.card h2 b{font:900 clamp(36px,4vw,48px)/1 var(--disp);color:var(--teal);min-width:1.1ch}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-button.go,a.go{display:inline-flex;align-items:center;min-height:48px;padding:12px 22px;font:800 16px/1.3 var(--disp);font-variation-settings:"wdth" 108;text-align:left;
-  border:3px solid var(--ink);background:var(--lime);color:var(--ink);cursor:pointer;text-decoration:none;overflow-wrap:anywhere;transition:transform .12s var(--ease)}
-@media (hover:hover){button.go:hover:not(:disabled),a.go:hover{transform:translateY(-3px)}}
+button.go,a.go{display:inline-flex;align-items:center;min-height:48px;padding:12px 22px;font:700 16px/1.3 var(--text);text-align:left;
+  border:2.5px solid var(--ink);background:var(--lime);color:var(--ink);cursor:pointer;text-decoration:none;overflow-wrap:anywhere;transition:transform .12s var(--ease),background-color .12s var(--ease),color .12s var(--ease)}
+@media (hover:hover){button.go:hover:not(:disabled),a.go:hover{transform:translateY(-2px);background:var(--ink);color:var(--lime)}}
 button.go:active:not(:disabled),a.go:active{transform:translateY(1px)}
-button.alt{min-height:48px;padding:12px 20px;font:700 15px/1.2 var(--text);border:3px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-button.alt:hover:not(:disabled){background:var(--ink);color:var(--bone)}
+button.alt{min-height:48px;padding:12px 20px;font:700 15px/1.2 var(--text);border:2.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.alt:hover:not(:disabled){background:var(--ink);color:var(--lime)}
 button:disabled{opacity:.4;cursor:default}
-.dev{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:15px;margin:0;padding:14px 16px;background:var(--ink);color:var(--bone)}
+.dev{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:15px;margin:0;padding:14px 16px;background:var(--ink);color:var(--bone-bright)}
 .dev dt{color:var(--soft)}
-.dev dd{margin:0;font:500 14px/1.6 var(--mono);min-width:0;overflow-wrap:anywhere;color:var(--lime)}
-.pill{display:inline-block;font:600 13px/1 var(--mono);padding:8px 11px;border:2px solid var(--ink)}
+.dev dd{margin:0;font:600 13.5px/1.6 var(--mono);min-width:0;overflow-wrap:anywhere;color:var(--lime)}
+.pill{display:inline-block;font:600 12.5px/1.2 var(--mono);padding:7px 10px;border:2px solid var(--ink)}
 .pill.ok{color:var(--ok);border-color:currentColor}.pill.err{color:var(--err);border-color:currentColor}.pill.warn{color:var(--warn);border-color:currentColor}
 .bar{height:14px;border:2px solid var(--ink);background:var(--bone)}
 .bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
 .progress{display:flex;flex-direction:column;gap:12px}
 .fw .progress{margin-top:4px}
-.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font:600 13px/1 var(--mono)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;font:600 12.5px/1.2 var(--mono)}
 .steps li{padding:7px 10px;border:2px solid var(--rule);color:var(--grey)}
 .steps li.on{background:var(--ink);border-color:var(--ink);color:var(--lime)}
 .steps li.done{border-color:currentColor;color:var(--ok)}
@@ -59,26 +54,26 @@ button:disabled{opacity:.4;cursor:default}
 .note ul,.note ol{margin:6px 0 0;padding-left:22px}
 .why{font-weight:600}
 .note strong{font-weight:700}
-/* a warning is marked like a highlighter pass over the text */
-.warnbox{border-left:6px solid var(--ink);padding:10px 14px;background:color-mix(in srgb,var(--lime) 38%,var(--bone));font-weight:500}
+/* a warning uses a full press border over a lime-tinted ground */
+.warnbox{border:2.5px solid var(--ink);padding:12px 15px;background:color-mix(in srgb,var(--lime) 36%,var(--bone));font-weight:500}
 #fws:empty{min-height:260px}   /* room for the cards the catalog fills in, so nothing below jumps */
 .fws{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
-.fw{border:3px solid var(--ink);background:var(--bone);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.fw.on{border-color:var(--ok);box-shadow:6px 6px 0 var(--ok)}
-.fw h3{margin:0;font:900 clamp(30px,3.4vw,40px)/.9 var(--disp);font-variation-settings:"wdth" 70;text-transform:uppercase;display:flex;flex-wrap:wrap;align-items:center;gap:10px;overflow-wrap:anywhere}
-.fw h3 small{font:600 14px/1 var(--mono);text-transform:none}
+.fw{border:2.5px solid var(--ink);background:var(--bone);padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.fw.on{border-color:var(--ok);background:color-mix(in srgb,var(--lime) 22%,var(--bone))}
+.fw h3{margin:0;font:900 clamp(26px,3vw,34px)/1.05 var(--disp);letter-spacing:-.02em;display:flex;flex-wrap:wrap;align-items:center;gap:10px;overflow-wrap:anywhere}
+.fw h3 small{font:600 13px/1.2 var(--mono);text-transform:none}
 .fw .what{flex:1}
 .fw button{align-self:flex-start}
 .msg{font-weight:600;min-height:1.6em;overflow-wrap:anywhere;margin:0}
 .msg.ok{color:var(--ok)}.msg.err{color:var(--err)}
 input[type=file]{font:inherit;font-size:15px;max-width:100%}
-input[type=file]::file-selector-button{font:700 15px/1 var(--text);min-height:48px;padding:12px 20px;margin-right:14px;border:3px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+input[type=file]::file-selector-button{font:700 15px/1 var(--text);min-height:48px;padding:12px 20px;margin-right:14px;border:2.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 label.chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;font-size:16px}
 label.chk input{width:24px;height:24px;margin:0;flex:none}
 details summary{cursor:pointer;font-weight:600;font-size:16px;min-height:32px;display:list-item}
-.guide{margin-top:8px;display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--ink);padding-top:14px}
-.guide h3{margin:12px 0 0;font:850 22px/1.1 var(--disp);font-variation-settings:"wdth" 90}
-.card h3.way{margin:12px 0 0;font:850 22px/1.1 var(--disp);font-variation-settings:"wdth" 90}
+.guide{margin-top:8px;display:flex;flex-direction:column;gap:10px;border-top:2.5px solid var(--ink);padding-top:14px}
+.guide h3{margin:12px 0 0;font:800 20px/1.2 var(--disp)}
+.card h3.way{margin:12px 0 0;font:800 20px/1.2 var(--disp)}
 .guide ol,.guide ul{padding-left:24px;display:flex;flex-direction:column;gap:12px}
 /* a command: its own block, broken only at spaces, with a copy button */
 .cmd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;margin:8px 0 0}
@@ -105,9 +100,22 @@ code{font:500 14px var(--mono);background:var(--ink);color:var(--lime);padding:1
 <body>
 <a class="skip" href="#main">Skip to the installer</a>
 <header class="site-nav">
-  <a class="site-nav__mark" href="./" aria-label="Undertone, home">UNDERTONE</a>
+  <a class="site-nav__mark" href="./" aria-label="Undertone, home"><svg class="nav-logo" viewBox="0 0 796 164" width="184" height="38" aria-hidden="true">
+  <g aria-hidden="true">
+    <path d="M54 52 L22 33 L39 28 L4 5 L27 38 L17 41 Z" fill="#c4f542"/>
+    <path d="M44 96 L20 104 L30 110 L7 121 L29 112 L22 106 Z" fill="#c4f542"/>
+    <path d="M742 54 L775 34 L758 29 L793 5 L769 39 L780 42 Z" fill="#c4f542"/>
+    <path d="M748 94 L773 103 L763 109 L787 119 L764 111 L771 105 Z" fill="#c4f542"/>
+    <path d="M48 134 L168 133 L184 123 L198 142 L214 126 L228 138 L244 132 L528 133 L544 121 L559 144 L575 123 L590 140 L606 128 L620 135 L748 131" fill="none" stroke="#c4f542" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="miter"/>
+  </g>
+  <g>
+    <text x="406" y="100" text-anchor="middle" class="nav-wm nav-wm--bone">UNDERTONE</text>
+    <text x="389" y="117" text-anchor="middle" class="nav-wm nav-wm--teal">UNDERTONE</text>
+    <text x="398" y="107" text-anchor="middle" class="nav-wm nav-wm--front">UNDERTONE</text>
+  </g>
+</svg></a>
   <nav class="site-nav__links" aria-label="Main">
-    <a class="wide" href="./#firmwares">Gamut and PALETTE</a>
+    <a class="wide" href="./#firmwares">Gamüt &amp; PALETTE</a>
     <a href="install.html" aria-current="page">Install</a>
     <a href="editor.html">Editor</a>
     <a href="#rescueCard">Rescue</a>

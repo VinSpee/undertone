@@ -405,21 +405,32 @@ static int ap_row(uint32_t k, char *left, char *right)     /* row k's two texts 
 }
 static void ap_draw(uint32_t now)
 {
-    static uint32_t seen[11], t_status, t_last, drawn;
+    static uint32_t seen[12], t_status, t_last, drawn;
     const pl_sound_t *s = &ap_now.s;
     char l[48], r[24];
     uint8_t show[PL_NMOD];
     uint32_t h, k, n = 0;
-    if (!drawn) { drawn = 1; for (k = 0; k < 11u; k++) seen[k] = ~0u; }
+    if (!drawn) { drawn = 1; for (k = 0; k < 12u; k++) seen[k] = ~0u; }
     {
         const uint32_t dt = now - t_last;
         ap_note_ms = ap_note_ms > dt ? ap_note_ms - dt : 0u; ap_list_ms = ap_list_ms > dt ? ap_list_ms - dt : 0u;
         t_last = now;
     }
-    /* the preset: its number, its name, a mark when it differs from its slot's */
-    l[0] = 0; b_num(l, ap_slot + 1u); b_str(l, "  "); b_str(l, ap_now.name); if (ap_dirty()) b_str(l, " *");
-    h = ap_hash(ap_bypass, l);
-    if (h != seen[0]) { seen[0] = h; ft_box(0, 2, 240, l, &FT_MD, ap_bypass ? UI_DIM : UI_TXT, UI_BG, 1); }
+    /* the preset: inverted Bone slot pill, left-aligned name, crisp dirty square */
+    {
+        const uint32_t dirty = (uint32_t)(ap_dirty() != 0);
+        h = ap_hash((ap_slot << 2) | (dirty << 1) | (ap_bypass != 0u), ap_now.name);
+        if (h != seen[0]) {
+            char sn[4]; sn[0] = (char)('0' + (ap_slot + 1u) / 10u); sn[1] = (char)('0' + (ap_slot + 1u) % 10u); sn[2] = 0;
+            const uint16_t pbg = ap_bypass ? UI_PANEL : UI_TXT, pfg = ap_bypass ? UI_DIM : UI_BG;
+            seen[0] = h;
+            lcd_rect(0, 0, 240, 24, UI_BG);
+            ui_rbox(6, 3, 28, 18, 3, pbg, UI_BG);
+            ft_box(8, 4, 24, sn, &FT_SM, pfg, pbg, 1);
+            ft_box(40, 1, 184, ap_now.name, &FT_MD, ap_bypass ? UI_DIM : UI_TXT, UI_BG, 0);
+            if (dirty) lcd_rect(228, 9, 6, 6, ap_bypass ? UI_DIM : UI_TXT);
+        }
+    }
     /* a tile a module, in the chain's order; in ORDER the modules pressed so far first, numbered, then the others */
     if (ap_mode == AP_ORDER) for (k = 0; k < ap_npick; k++) show[n++] = ap_pick[k];
     for (k = 0; k < PL_NMOD; k++) {
@@ -427,27 +438,54 @@ static void ap_draw(uint32_t now)
         for (uint32_t i = 0; i < n && ap_mode == AP_ORDER; i++) if (show[i] == s->order[k]) placed = 1;
         if (!placed && n < PL_NMOD) show[n++] = s->order[k];
     }
+    /* live 2 px chain-order 4-ink spectrum rule directly under the header */
+    {
+        uint32_t bh = (uint32_t)ap_mode;
+        for (k = 0; k < PL_NMOD; k++) {
+            const uint32_t m = show[k], on = ap_mode == AP_ORDER ? k < ap_npick : (uint32_t)ap_sounds(m);
+            bh = bh * 37u + (m << 1) + on;
+        }
+        if (bh != seen[11]) {
+            seen[11] = bh;
+            for (k = 0; k < PL_NMOD; k++) {
+                const uint32_t m = show[k], on = ap_mode == AP_ORDER ? k < ap_npick : (uint32_t)ap_sounds(m);
+                lcd_rect(k * 60u, 24, 58, 2, on ? AP_COL[m] : UI_OFF);
+                lcd_rect(k * 60u + 58u, 24, 2, 2, UI_BG);
+            }
+        }
+    }
     for (k = 0; k < PL_NMOD; k++) {
         const uint32_t m = show[k], order = ap_mode == AP_ORDER, on = order ? k < ap_npick : (uint32_t)ap_sounds(m);
-        const uint32_t sel = !order && ap_mode == AP_PLAY && ap_page == 1u + m, keep = (AP_KEEP(s) >> m) & 1u, y = 28u + 26u * k;
-        const uint16_t bg = sel ? UI_SEL : UI_PANEL, fg = sel ? UI_BG : on ? UI_TXT : UI_DIM;
+        const uint32_t sel = !order && ap_mode == AP_PLAY && ap_page == 1u + m, keep = (AP_KEEP(s) >> m) & 1u, y = 29u + 26u * k;
+        const uint32_t amt = s->knob[PL_K_AMT(m)];
+        const uint16_t ink = AP_COL[m];
+        const uint16_t bg = sel ? ink : UI_PANEL, fg = sel ? UI_BG : on ? UI_TXT : UI_DIM;
         l[0] = r[0] = 0;
         if (order) { b_str(l, keep ? "STAYS ON" : AP_FX[m][s->fx[m]]); if (k < ap_npick) b_num(r, k + 1u); }
-        else { b_str(l, AP_FX[m][s->fx[m]]); if (on) b_num(r, s->knob[PL_K_AMT(m)]); else b_str(r, (s->on >> m) & 1u ? "BYP" : "OFF"); }
-        h = ap_hash(ap_hash(m | on << 2 | sel << 3 | order << 4, l), r);
+        else { b_str(l, AP_FX[m][s->fx[m]]); if (on) b_num(r, amt); else b_str(r, (s->on >> m) & 1u ? "BYP" : "OFF"); }
+        h = ap_hash(ap_hash(m | on << 2 | sel << 3 | order << 4 | amt << 6, l), r);
         if (h == seen[1u + k]) continue;
         seen[1u + k] = h;
-        lcd_rect(0, y, 6, 24, on ? AP_COL[m] : UI_OFF);
-        lcd_rect(6, y, 234, 24, bg);
-        ft_box(12, y + 4u, 88, AP_MOD[m], &FT_SM, sel ? UI_BG : on ? AP_COL[m] : UI_DIM, bg, 0);
-        ft_box(100, y + 4u, 108, l, &FT_SM, fg, bg, 0);
-        ft_box(208, y + 4u, 28, r, &FT_SM, fg, bg, 2);
+        lcd_rect(0, y, 6, 24, on || sel ? ink : UI_OFF);
+        lcd_rect(6, y, 234, 21, bg);
+        ft_box(12, y + 3u, 88, AP_MOD[m], &FT_SM, sel ? UI_BG : on ? ink : UI_DIM, bg, 0);
+        ft_box(100, y + 3u, 108, l, &FT_SM, fg, bg, 0);
+        ft_box(208, y + 3u, 28, r, &FT_SM, fg, bg, 2);
+        if (order) {
+            lcd_rect(6, y + 21u, 234, 3, on ? ink : UI_OFF);
+        } else {
+            const uint32_t bw = on ? (amt * 234u + 50u) / 100u : 0u;
+            const uint16_t bar_fg = sel ? UI_TXT : ink, bar_bg = sel ? UI_BG : UI_OFF;
+            if (bw) lcd_rect(6, y + 21u, bw, 3, bar_fg);
+            if (bw < 234u) lcd_rect(6u + bw, y + 21u, 234u - bw, 3, bar_bg);
+        }
     }
-    for (k = 0; k < AP_NLINE; k++) {            /* the five rows; the lit one is the knob's, or the choice made */
+    const uint16_t row_hi = (ap_mode == AP_PLAY && ap_page >= 1u && ap_page <= PL_NMOD) ? AP_COL[ap_page - 1u] : UI_TXT;
+    for (k = 0; k < AP_NLINE; k++) {            /* the five rows; highlighted in active module ink, or Undertone Bone on Home/Presets */
         const int kind = ap_row(k, l, r);
         const uint32_t y = 136u + 17u * k;
-        const uint16_t bg = kind == AP_R_LIT ? UI_SEL : UI_BG, fg = kind == AP_R_LIT ? UI_BG : kind == AP_R_DIM ? UI_DIM : UI_TXT;
-        h = ap_hash(ap_hash((uint32_t)kind | ap_mode << 2 | (ap_list_ms ? 16u : 0u), l), r);
+        const uint16_t bg = kind == AP_R_LIT ? row_hi : UI_BG, fg = kind == AP_R_LIT ? UI_BG : kind == AP_R_DIM ? UI_DIM : UI_TXT;
+        h = ap_hash(ap_hash((uint32_t)kind | ap_mode << 2 | (ap_list_ms ? 16u : 0u) | ((uint32_t)row_hi << 8), l), r);
         if (h == seen[5u + k]) continue;
         seen[5u + k] = h;
         lcd_rect(0, y, 6, 15, bg); lcd_rect(234, y, 6, 15, bg);
@@ -458,7 +496,8 @@ static void ap_draw(uint32_t now)
         }
     }
     if (now - t_status >= 250u || seen[10] == ~0u) {   /* four times a second: a note, the mode, or the load, its peak, the late blocks */
-        const uint32_t loud = ap_note_ms || ap_bypass || ap_mode != AP_PLAY;
+        const uint32_t crit = (uint32_t)(a_bypass != 0u || base_safe != 0u);
+        const uint32_t loud = (uint32_t)(ap_note_ms || ap_bypass || ap_mode != AP_PLAY || crit);
         t_status = now ? now : 1u;
         l[0] = 0;
         if (ap_note_ms) b_str(l, ap_note_s);
@@ -469,8 +508,16 @@ static void ap_draw(uint32_t now)
         else if (ap_bypass == 1u && (AP_KEEP(s) & s->on)) b_str(l, "BYPASS: SOME MODULES STAY ON");
         else if (ap_bypass) b_str(l, "BYPASS");
         else { b_str(l, "DSP "); b_num(l, a_load); b_str(l, "%  PEAK "); b_num(l, a_peak); b_str(l, "%  LATE "); b_num(l, a_xrun); }
-        h = ap_hash(loud, l);
-        if (h != seen[10]) { seen[10] = h; ft_box(0, 224, 240, l, &FT_SM, loud ? UI_ACC : UI_DIM, UI_BG, 1); }
+        h = ap_hash(loud | (crit << 1), l);
+        if (h != seen[10]) {
+            seen[10] = h;
+            const uint16_t fbg = crit ? AP_COL[0] : loud ? UI_TXT : UI_BG;
+            const uint16_t ffg = loud ? UI_BG : UI_DIM;
+            lcd_rect(0, 222, 240, 1, loud ? fbg : UI_OFF);
+            lcd_rect(0, 223, 240, 1, fbg);
+            ft_box(0, 224, 240, l, &FT_SM, ffg, fbg, 1);
+            lcd_rect(0, 239, 240, 1, fbg);
+        }
     }
 }
 

@@ -287,9 +287,11 @@ static void draw_status(int force)    /* PLAY's top plate: the mark, the volume,
     }
     if (force || uc.vol != master_vol) {
         char b[4]; num3(b, master_vol);
-        if (force) ft_box(24, S_TY, 20, "vol", &GF_LB, C_LABEL, C_PLATE, 0);
+        if (force) ft_box(26, S_TY, 20, "vol", &GF_LB, C_LABEL, C_PLATE, 0);
         ft_box(48, S_TY + 2u, 24, b, &GF_MS, C_HOUSING, C_PLATE, 0);
-        ui_grille(6, 4, 3, 4, 5, master_vol != 0u, C_RIM, C_PLATE);   /* (its lamp: sound passes) */
+        lcd_rect(3, 1, 21, 19, C_RIM);
+        lcd_rect(4, 2, 19, 17, C_GROUND);
+        ui_grille(6, 4, 3, 4, 5, master_vol != 0u, C_GRILLE, C_GROUND);   /* (Option 4 micro-faceplate; lamp: sound passes) */
         uc.vol = master_vol;
     }
     draw_battery(force);

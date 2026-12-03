@@ -1,185 +1,819 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
-     The home page of undertone.vinspee.me: Gamut, the firmware, and Undertone, the kit it is built on; PALETTE, the
-     installer, the editor and the rescue kit. Its look is site.css (Full Volume); what is only
-     this page's is in the style below. The wordmark's letters follow the loudness of a real guitar recording,
-     assets/audio/riff.m4a (assets/loops/riff.wav as AAC, Guitar-TECHS, CC BY 4.0). Every picture is the project's own: the
-     pedal's screens and the editor against the simulator (tools/sim.mjs).
-     The installer was this page until the site got a home page: a link with ?app= or ?channel= (install.html,
-     docs/ALT-FIRMWARE.md) still opens the installer, through the first script below. -->
+     The home page of undertone.vinspee.me: Undertone, the open kit for pedal firmware, and the two firmwares built on it
+     (Gamüt / Gamut and PALETTE), plus the browser editor and USB rescue kit. Shared tokens and self-hosted fonts live in
+     site.css. Every product screenshot is captured from the project's own simulator (tools/sim.mjs); the hero artwork is
+     the FA-007 pure spot-ink illustration (assets/img/fa007-hero-ink.png).
+     Links with ?app= or ?channel= still forward to install.html through the first script below. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function(){var q=new URLSearchParams(location.search);if(q.has("app")||q.has("channel"))location.replace("install.html"+location.search+location.hash)})()</script>
-<title>Gamut 1.0: open firmware for the Donner Pocket X and M-VAVE BlackBox</title>
-<meta name="description" content="Gamut is open firmware for two small guitar pedals: neural amp models, your own cabinet IRs, drives and effects, USB audio and MIDI, a browser editor and a rescue kit. Built on Undertone, the open kit for pedal firmware.">
+<title>Undertone — Your Pedal. Your Firmware.</title>
+<meta name="description" content="Open-source firmware for the Donner Pocket X and M-VAVE BlackBox: Gamüt neural amp models and cabinet IRs, PALETTE four-module stereo instrument, browser editor, and USB rescue kit.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Gamut 1.0: open firmware for the Donner Pocket X and M-VAVE BlackBox">
+<meta property="og:title" content="Undertone — Your Pedal. Your Firmware.">
 <meta property="og:description" content="Open firmware for two small guitar pedals, installed from the browser. Built on Undertone.">
 <meta property="og:image" content="https://undertone.vinspee.me/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0b0b0a">
 <link rel="canonical" href="https://undertone.vinspee.me/">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Anybody waits for its own file (display=block): its fallback sets the big headings wider, and swapping it in late moved the page -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,300..900&display=block">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="site.css">
 <style>
-section{position:relative;padding:clamp(72px,11vh,120px) var(--edge);overflow-x:clip}
-.wrap{width:100%;max-width:1400px;margin:0 auto}
-h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance}
-h2{font-size:clamp(40px,6.4vw,104px);line-height:.88;font-weight:900;font-variation-settings:"wdth" 70;letter-spacing:-.01em;text-transform:uppercase}
-.lede{font-size:clamp(18px,1.6vw,22px);max-width:46ch;margin:22px 0 0;text-wrap:pretty}
-.row{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
-.dark{background:var(--ink);color:var(--bone)}
-.lime{background:var(--lime)}
-
-/* the hero: the wordmark is a level meter */
-.hero{min-height:calc(100svh - 64px);display:flex;flex-direction:column;justify-content:flex-end;padding-top:clamp(40px,8vh,80px);padding-bottom:clamp(32px,6vh,64px)}
-/* sized by the width it fills (container units) */
-.hero .wrap{container-type:inline-size}
-/* the letters rise into place from their baseline, which hides them below it (the clip), on load; the riff lifts them
-   with its loudness (transform, set by the script) */
-.word{display:flex;justify-content:space-between;align-items:flex-end;margin:0 0 clamp(16px,3vh,32px);height:18cqi;
-  font:900 23cqi/.78 var(--disp);font-variation-settings:"wdth" 96;user-select:none;clip-path:inset(-50% -10% 0 -10%)}
-.word span{display:block;animation:rise .8s cubic-bezier(.16,1,.3,1) backwards;animation-delay:calc(var(--i)*60ms + 100ms)}
-@keyframes rise{from{translate:0 105%}}
-.hero__base{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,64px);align-items:end;border-top:6px solid var(--ink);padding-top:clamp(18px,3vh,28px)}
-.hero h1{font-size:clamp(30px,3.6vw,56px);line-height:.95;font-weight:850;font-variation-settings:"wdth" 82;letter-spacing:-.01em;max-width:21ch;animation:up .6s .55s both}
-.hero h1 b{display:block;font-weight:900;font-variation-settings:"wdth" 120}
-.hero__side{animation:up .6s .7s both}
-.hero__side p{margin:0;max-width:44ch}
-.hero__side p+p{margin-top:12px;color:var(--grey);font-size:16px}
-@keyframes up{from{opacity:0;transform:translateY(16px)}}
-.listen{display:inline-flex;align-items:center;gap:10px;margin-top:10px;font:500 15px/1 var(--text);background:none;border:0;padding:12px 0;min-height:44px;cursor:pointer;color:var(--ink)}
-.listen i{width:28px;height:28px;border-radius:50%;background:var(--ink);display:grid;place-items:center;flex:none}
-.listen i::before{content:"";border-left:9px solid var(--lime);border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
-.listen[aria-pressed="true"] i::before{border:0;width:9px;height:9px;background:var(--lime);margin:0}
-.listen span{background:linear-gradient(currentColor,currentColor) left bottom/100% 2px no-repeat;padding-bottom:3px}
-.listen[aria-busy="true"] i{animation:pulse 1s ease-in-out infinite alternate}
-@keyframes pulse{to{opacity:.35}}
-.riffnote{margin:4px 0 0;font-size:15px;color:var(--grey)}
-.riffnote:empty{display:none}
-
-/* numbers */
-.nums{list-style:none;margin:28px 0 0;padding:0;border-top:6px solid var(--ink)}
-.nums li{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:24px;border-bottom:2px solid var(--ink);padding:6px 0}
-.nums b{font:900 clamp(64px,9.6vw,150px)/.85 var(--disp);font-variation-settings:"wdth" 140;letter-spacing:-.03em;white-space:nowrap}
-.nums b small{font-size:clamp(26px,4vw,63px);font-variation-settings:"wdth" 100;margin-left:.08em}
-.nums span{font-size:clamp(18px,1.7vw,24px);max-width:32ch}
-
-/* the twelve amps, each with its ESR drawn as a bar on one scale (0.124 fills it): a shorter bar is a closer match, and
-   the lime mark is at 0.05, below which a model and its capture are hard to tell apart */
-.amps{margin-top:36px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px)}
-.amp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:14px 0;border-top:2px solid var(--ink);align-items:baseline}
-.amp b{font:850 clamp(22px,2vw,28px)/1.05 var(--disp);font-variation-settings:"wdth" 88;text-transform:uppercase}
-.amp>span{grid-column:1;font-size:16px;color:var(--soft)}
-.amp>.esr{grid-column:2;grid-row:1/3;align-self:center;display:flex;flex-direction:column;gap:6px;font:500 13px/1 var(--mono)}
-.esr i{position:relative;display:block;width:120px;height:14px;border:2px solid var(--ink);background:linear-gradient(var(--ink),var(--ink)) left/var(--e) 100% no-repeat}
-.esr i::after{content:"";position:absolute;left:calc(100% * .05 / .124 - 1px);top:-6px;bottom:-6px;width:2px;background:var(--lime)}
-.amps-note{font-size:16px;max-width:62ch;margin:24px 0 0;color:var(--grey)}
-.drives{margin-top:40px;display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 18px;border-top:6px solid var(--ink);padding-top:18px}
-.drives h3{font:900 clamp(28px,3vw,44px)/.9 var(--disp);font-variation-settings:"wdth" 80;text-transform:uppercase;margin-right:8px}
-.drives span{font:600 15px/1 var(--mono);padding:10px 12px;border:2px solid currentColor}
-
-/* the choice: two firmwares, the one under the pointer takes the room */
-.choice{display:flex;background:var(--ink);color:var(--bone);padding:0;min-height:100svh}
-.choice__label{position:absolute;top:clamp(24px,5vh,48px);left:var(--edge);z-index:2;margin:0;font:700 15px/1 var(--text);background:var(--ink);color:var(--bone);padding:8px 10px}
-.half{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;padding:clamp(96px,14vh,140px) var(--edge) clamp(40px,7vh,72px);min-width:0;position:relative}
-@media (hover:hover){.half:hover .art{transform:translateY(-8px) rotate(-2deg)}}
-.half:focus-within .art{transform:translateY(-8px) rotate(-2deg)}
-.half--gamut{background:var(--lime);color:var(--ink)}
-.half h2{font-size:clamp(64px,10.5vw,196px);font-variation-settings:"wdth" 60;line-height:.8}
-.half h2 small{display:block;font:500 clamp(16px,1.3vw,19px)/1.3 var(--text);text-transform:none;letter-spacing:0;margin-top:14px}
-.half p{margin:0;max-width:42ch}
-.half .aside{font-size:16px;opacity:.85}
-.half .warn{font-size:16px;border-left:6px solid var(--lime);padding-left:12px;font-weight:600}
-.half .chip{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
-.half .chip li{font:600 14px/1 var(--mono);padding:9px 10px;border:2px solid currentColor}
-.half .row{margin-top:4px;align-items:center}
-.half--palette .btn{background:var(--bone);border-color:var(--bone)}
-.half--palette a:not(.btn){color:var(--bone)}
-.art{position:absolute;top:clamp(80px,12vh,120px);right:var(--edge);transition:transform .5s var(--ease)}
-/* the pedal, drawn: a Pocket X from above, its screen a real capture */
-.pedal{width:clamp(170px,16vw,240px);padding:14px 14px 18px;background:var(--ink);border-radius:14px;box-shadow:6px 6px 0 var(--teal)}
-.pedal img{display:block;width:100%;height:auto;border-radius:3px;image-rendering:pixelated}
-.pedal__knobs{display:flex;justify-content:space-between;margin:12px 4px 0}
-.pedal__knobs i{width:22px;height:22px;border-radius:50%;background:#2b2a27;border:2px solid #4a4843}
-.pedal__fs{display:flex;justify-content:space-between;margin:14px 10px 0}
-.pedal__fs i{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#8d8a82 0 40%,#5d5b55 41% 100%);border:3px solid #2b2a27}
-.screen{display:block;width:clamp(150px,15vw,220px);height:auto;border:4px solid var(--bone);image-rendering:pixelated}
-
-/* the editor */
-.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:center}
-.shot{margin:0;border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink);background:var(--ink)}
-.shot img{display:block;width:100%;height:auto}
-.does{list-style:none;margin:24px 0 0;padding:0}
-.does li{padding:12px 0;border-top:2px solid var(--ink);font-size:17px}
-.does b{font:850 20px/1 var(--disp);font-variation-settings:"wdth" 90;text-transform:uppercase;margin-right:8px}
-
-/* rescue: on lime, as loud as the install */
-.rescue__grid{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(28px,5vw,80px);align-items:end;margin-top:28px}
-.steps{margin:0;padding:0;list-style:none;counter-reset:s}
-.steps li{counter-increment:s;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:16px 0;border-top:3px solid var(--ink)}
-.steps li::before{content:counter(s);font:900 52px/.85 var(--disp);font-variation-settings:"wdth" 120}
-.steps li b{display:block;font:800 22px/1.15 var(--disp);font-variation-settings:"wdth" 90}
-.steps li code{display:block;margin-top:8px;font:500 15px/1.45 var(--mono);background:var(--ink);color:var(--lime);padding:8px 10px;white-space:pre-wrap;overflow-wrap:normal;word-break:normal}
-.small{font-size:16px;max-width:54ch;margin:14px 0 0}
-.steps li code .t{white-space:nowrap}
-.steps-h{font:850 24px/1.1 var(--disp);font-variation-settings:"wdth" 90;margin:0 0 10px}
-.note-box{font-size:16px;max-width:54ch;margin:18px 0 0;padding:12px 14px;background:var(--bone);border-left:6px solid var(--ink);font-weight:600}
-
-/* the kit */
-.cmd{display:block;margin:30px 0 0;font:700 clamp(28px,5.6vw,96px)/1 var(--mono);letter-spacing:-.04em;color:var(--lime);overflow-wrap:anywhere}
-.kit3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:40px;border-top:2px solid var(--grey);padding-top:24px}
-.kit3 h3{margin:0 0 8px;font:800 24px/1.1 var(--disp);font-variation-settings:"wdth" 90}
-.kit3 p{margin:0;color:var(--soft);font-size:17px}
-.kit3 code{color:var(--lime);font-size:14px}
-.kit3 a{color:var(--bone)}
-.bt{margin:32px 0 0;color:var(--soft);font-size:16px;max-width:62ch}
-
-/* questions */
-.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px);margin-top:36px}
-.qa div{padding:16px 0;border-top:2px solid var(--ink)}
-.qa h3{font:850 22px/1.15 var(--disp);font-variation-settings:"wdth" 90}
-.qa p{margin:6px 0 0;font-size:17px;max-width:52ch}
-
-/* the manifesto */
-.big{font:850 clamp(48px,9.6vw,170px)/.86 var(--disp);font-variation-settings:"wdth" 64;text-transform:uppercase;margin:0}
-.big em{font-style:normal;background:var(--lime);padding:0 .08em}
-.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:40px;max-width:980px}
-.cols p{margin:0;font-size:clamp(18px,1.5vw,21px)}
-.close h2{font-size:clamp(48px,8vw,140px)}
-.close .lede{color:var(--soft)}
-
-@media (max-width:980px){
-  .hero__base,.rescue__grid,.split{grid-template-columns:minmax(0,1fr)}
-  .choice{flex-direction:column}
-  .half{min-height:auto;padding-top:clamp(72px,10vh,96px)}
-  .art{position:static;order:-1}
-  .nums li{grid-template-columns:minmax(0,1fr);gap:4px;padding:14px 0}
-  .amps,.kit3,.cols,.qa{grid-template-columns:minmax(0,1fr)}
+section {
+  position: relative;
+  padding: clamp(56px, 8.5vh, 104px) var(--edge);
+  overflow-x: clip;
 }
-@media (max-width:560px){
-  .hero{min-height:auto;padding-top:48px}
-  .btn{width:100%}
-  .listen{width:auto}
-  .steps li{grid-template-columns:44px minmax(0,1fr)}
-  .steps li::before{font-size:40px}
-  .esr i{width:84px}
+.wrap {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+}
+h1, h2, h3 {
+  font-family: var(--disp);
+  margin: 0;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(34px, 4.8vw, 66px);
+  line-height: 1.04;
+  font-weight: 900;
+  letter-spacing: -.025em;
+}
+.lede {
+  font-size: clamp(17px, 1.45vw, 20px);
+  line-height: 1.54;
+  max-width: 54ch;
+  margin: 18px 0 0;
+  text-wrap: pretty;
+}
+.row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 24px;
+}
+.dark {
+  background: var(--ink);
+  color: var(--bone-bright);
+}
+.dark .lede,
+.dark p {
+  line-height: 1.58;
+  letter-spacing: .012em;
+}
+.lime {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+/* Opening broadsheet hero: left wordmark + thesis + actions, right pure spot-ink FA-007 artwork */
+.hero {
+  padding-top: clamp(28px, 4.6vh, 54px);
+  padding-bottom: clamp(36px, 5.5vh, 64px);
+  border-bottom: 3px solid var(--ink);
+}
+.hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+.hero__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/* Try 3 inverted Electric Lime UNDERTONE wordmark with FA-007 scratch-ink flourishes */
+.hero__logo-wrap {
+  width: min(100%, 660px);
+  margin-bottom: clamp(14px, 2.2vh, 22px);
+}
+.hero__logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.hero__logo .svg-wordmark {
+  font-family: var(--brand);
+  font-weight: 900;
+  font-size: 81.9px;
+  font-variation-settings: "wdth" 130;
+  letter-spacing: -.01em;
+}
+.hero__logo .svg-wordmark--teal { fill: var(--teal); }
+.hero__logo .svg-wordmark--shadow { fill: var(--ink); }
+.hero__logo .svg-wordmark--front {
+  fill: var(--lime);
+  stroke: var(--ink);
+  stroke-width: 6.5px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+.hero__logo-pulse {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.hero h1 {
+  font-size: clamp(30px, 4.1vw, 56px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -.025em;
+  max-width: 18ch;
+}
+.hero h1 em {
+  display: inline-block;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.02;
+  white-space: nowrap;
+  background: var(--lime);
+  color: var(--ink);
+  padding: 2px 13px 6px 10px;
+}
+.hero__sub {
+  margin: 18px 0 0;
+  font-size: clamp(16.5px, 1.35vw, 19px);
+  line-height: 1.54;
+  max-width: 50ch;
+  color: var(--grey);
+  text-wrap: pretty;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 24px;
+}
+
+/* Interactive guitar riff audition + live 10-bar VU meter */
+.riff-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 18px;
+}
+.listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 15px/1.3 var(--text);
+  background: none;
+  border: 0;
+  padding: 8px 0;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.listen i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background-color .15s var(--ease);
+}
+.listen i::before {
+  content: "";
+  border-left: 9px solid var(--lime);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  margin-left: 3px;
+}
+.listen[aria-pressed="true"] i::before {
+  border: 0;
+  width: 9px;
+  height: 9px;
+  background: var(--lime);
+  margin: 0;
+}
+.listen span {
+  text-decoration: underline;
+  text-decoration-color: var(--teal);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.listen[aria-busy="true"] i { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .4; } }
+
+.vu {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 24px;
+  padding: 3px 6px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+.vu b {
+  display: block;
+  width: 4px;
+  height: 100%;
+  background: var(--lime);
+  transform-origin: bottom;
+  transform: scaleY(.18);
+  transition: transform .06s linear;
+}
+.vu b:nth-child(n+8) { background: var(--teal); }
+.riffnote {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--grey);
+}
+.riffnote:empty { display: none; }
+
+.hero__specs {
+  margin: 22px 0 0;
+  padding-top: 14px;
+  border-top: 2px solid var(--ink);
+  width: 100%;
+  max-width: 660px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  list-style: none;
+  padding-left: 0;
+  font: 700 12.5px/1.4 var(--mono);
+  letter-spacing: .03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.hero__specs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+}
+.hero__specs li:not(:last-child)::after {
+  content: "·";
+  color: var(--teal);
+}
+
+.hero__art {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.hero__art img {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  max-height: clamp(380px, 64vh, 600px);
+  height: auto;
+  object-fit: contain;
+}
+
+/* Section 2: Dual-firmware split mirroring the poster's lime/black polarity */
+.choice {
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 3px solid var(--ink);
+}
+.half {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(44px, 7vh, 80px) var(--edge);
+  min-width: 0;
+}
+.half--gamut {
+  background: var(--lime);
+  color: var(--ink);
+  border-right: 3px solid var(--ink);
+}
+.half--palette {
+  background: var(--ink);
+  color: var(--bone-bright);
+}
+.half__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+.half h2 {
+  margin: 0;
+  line-height: 1;
+}
+.fw-logo {
+  display: block;
+  height: auto;
+  max-width: 100%;
+}
+.fw-logo--gamut {
+  width: clamp(230px, 24vw, 330px);
+  margin-left: -10px;
+}
+.fw-logo--palette {
+  width: clamp(230px, 24vw, 330px);
+  margin-left: -10px;
+}
+.half__role {
+  margin: 12px 0 0;
+  font: 700 18px/1.35 var(--text);
+  color: var(--ink-on-lime);
+}
+.half--palette .half__role {
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: var(--bone-bright);
+}
+.half__desc {
+  margin: 14px 0 0;
+  max-width: 48ch;
+  font-size: 16.5px;
+  line-height: 1.52;
+  color: var(--ink-on-lime);
+  text-wrap: pretty;
+}
+.half--palette .half__desc {
+  line-height: 1.58;
+  letter-spacing: .012em;
+  color: var(--soft);
+}
+.half__aside {
+  margin: 14px 0 0;
+  max-width: 48ch;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--ink-on-lime);
+}
+.half__notice {
+  margin: 16px 0 0;
+  max-width: 48ch;
+  padding: 12px 15px;
+  border: 2px solid var(--lime);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--bone-bright);
+}
+
+/* Real pedal screen captures framed cleanly in flat ink (no zero-blur offset shadow) */
+.pedal {
+  width: clamp(136px, 13vw, 184px);
+  flex: none;
+  padding: 11px 11px 14px;
+  background: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+}
+.pedal img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+  border: 1.5px solid var(--teal);
+  image-rendering: pixelated;
+}
+.pedal__knobs {
+  display: flex;
+  justify-content: space-between;
+  margin: 10px 4px 0;
+}
+.pedal__knobs i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #2b2a27;
+  border: 2px solid #595750;
+}
+.pedal__fs {
+  display: flex;
+  justify-content: space-between;
+  margin: 11px 8px 0;
+}
+.pedal__fs i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #6f6d66;
+  border: 3px solid #2b2a27;
+}
+.screen {
+  display: block;
+  width: clamp(132px, 13vw, 180px);
+  height: auto;
+  flex: none;
+  border: 3px solid var(--bone-bright);
+  image-rendering: pixelated;
+}
+
+.fw-specs {
+  margin: 22px 0 0;
+  padding-top: 14px;
+  border-top: 2px solid rgba(11, 11, 10, 0.28);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  list-style: none;
+  padding-left: 0;
+  font: 700 12.5px/1.4 var(--mono);
+  letter-spacing: .03em;
+  font-variant-numeric: tabular-nums;
+}
+.half--palette .fw-specs {
+  border-top-color: rgba(242, 240, 233, 0.25);
+  color: var(--lime);
+  font-weight: 600;
+}
+.half .row { margin-top: auto; padding-top: 24px; }
+.half--palette a:not(.btn) {
+  color: var(--bone-bright);
+  text-decoration-color: var(--lime);
+  font-weight: 600;
+}
+
+/* Section 3: Five measured numbers ledger */
+.nums {
+  list-style: none;
+  margin: 30px 0 0;
+  padding: 0;
+  border-top: 3px solid var(--ink);
+}
+.nums li {
+  display: grid;
+  grid-template-columns: minmax(220px, 3.2fr) minmax(0, 8.8fr);
+  align-items: baseline;
+  gap: 12px 32px;
+  border-bottom: 2px solid var(--ink);
+  padding: 18px 0;
+}
+.nums b {
+  font: 900 clamp(48px, 6.4vw, 88px)/1 var(--disp);
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nums b small {
+  font: 700 clamp(22px, 2.8vw, 38px)/1 var(--mono);
+  margin-left: .14em;
+  color: var(--teal);
+}
+.nums span {
+  font-size: clamp(17px, 1.5vw, 21px);
+  line-height: 1.48;
+  max-width: 44ch;
+  color: var(--grey);
+}
+
+/* Section 4: Twelve NAM amps & ESR bars */
+.amps {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 60px);
+}
+.amp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding: 15px 0;
+  border-top: 1.5px solid rgba(242, 240, 233, 0.28);
+  align-items: center;
+}
+.amp b {
+  font: 800 clamp(19px, 1.65vw, 23px)/1.2 var(--disp);
+  letter-spacing: -.015em;
+  color: var(--bone-bright);
+}
+.amp > span {
+  grid-column: 1;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.amp > .esr {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  font: 600 12.5px/1.2 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--lime);
+}
+.esr i {
+  position: relative;
+  display: block;
+  width: 120px;
+  height: 13px;
+  border: 2px solid var(--bone-bright);
+  background: linear-gradient(var(--bone-bright), var(--bone-bright)) left / var(--e) 100% no-repeat;
+}
+.esr i::after {
+  content: "";
+  position: absolute;
+  left: calc(100% * .05 / .124 - 1px);
+  top: -6px;
+  bottom: -6px;
+  width: 2.5px;
+  background: var(--lime);
+}
+.amps-note {
+  font-size: 15px;
+  line-height: 1.58;
+  max-width: 68ch;
+  margin: 26px 0 0;
+  color: var(--soft);
+}
+.amps-note a { color: var(--lime); text-decoration-color: var(--lime); }
+
+.drives {
+  margin-top: 34px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  border-top: 3px solid var(--lime);
+  padding-top: 20px;
+}
+.drives h3 {
+  font: 900 clamp(24px, 2.4vw, 34px)/1.1 var(--disp);
+  margin-right: 10px;
+  color: var(--bone-bright);
+}
+.drives span {
+  font: 700 13.5px/1.2 var(--mono);
+  padding: 9px 13px;
+  border: 2px solid var(--bone-bright);
+  color: var(--lime);
+}
+
+/* Section 5: Browser Editor split */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(28px, 4.5vw, 72px);
+  align-items: center;
+}
+.shot {
+  margin: 0;
+  border: 3px solid var(--ink);
+  padding: 6px;
+  background: var(--ink);
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1.5px solid var(--teal);
+}
+.does {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+}
+.does li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1.5px solid var(--rule);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--grey);
+}
+.does b {
+  font: 700 13.5px/1.4 var(--mono);
+  color: var(--ink);
+}
+
+/* Section 6: Rescue kit on committed Electric Lime */
+.rescue__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 6.2fr) minmax(0, 5.8fr);
+  gap: clamp(24px, 4.5vw, 64px);
+  align-items: start;
+  margin-top: 24px;
+}
+.rescue__grid p {
+  color: var(--ink-on-lime);
+}
+.note-box {
+  margin: 18px 0 0;
+  padding: 16px 18px;
+  border: 2.5px solid var(--ink);
+  background: var(--bone);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.steps-h {
+  font: 800 22px/1.2 var(--disp);
+  margin: 0 0 14px;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: s;
+  border-top: 2.5px solid var(--ink);
+}
+.steps li {
+  counter-increment: s;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 2px solid var(--ink);
+  align-items: start;
+}
+.steps li::before {
+  content: counter(s);
+  font: 900 38px/1 var(--disp);
+  color: var(--ink);
+}
+.steps b {
+  display: block;
+  font: 700 17px/1.3 var(--text);
+  margin-bottom: 5px;
+  color: var(--ink);
+}
+.steps code {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 7px 12px;
+  background: var(--ink);
+  color: var(--lime);
+  font: 600 14px/1.3 var(--mono);
+}
+.small {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Section 7: Undertone developer kit */
+.cmd {
+  display: inline-block;
+  margin: 22px 0 0;
+  padding: 12px 18px;
+  border: 2px solid var(--lime);
+  background: #141412;
+  color: var(--lime);
+  font: 600 15px/1.4 var(--mono);
+}
+.kit3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 3.2vw, 44px);
+  margin-top: 32px;
+}
+.kit3 > div {
+  border-top: 2.5px solid var(--lime);
+  padding-top: 16px;
+}
+.kit3 h3 {
+  font: 800 22px/1.2 var(--disp);
+  margin: 0 0 10px;
+  color: var(--bone-bright);
+}
+.kit3 p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 16px;
+}
+.kit3 code { color: var(--lime); font-size: 13.5px; }
+.kit3 a { color: var(--bone-bright); text-decoration-color: var(--lime); }
+.bt {
+  margin: 28px 0 0;
+  color: var(--soft);
+  font-size: 15px;
+  max-width: 66ch;
+}
+.bt a { color: var(--lime); text-decoration-color: var(--lime); }
+
+/* Section 8: FAQ ledger */
+.qa {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(28px, 4.5vw, 64px);
+  margin-top: 32px;
+}
+.qa div {
+  padding: 18px 0;
+  border-top: 2px solid var(--ink);
+}
+.qa h3 {
+  font: 800 20px/1.25 var(--disp);
+  letter-spacing: -.015em;
+}
+.qa p {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 1.54;
+  max-width: 54ch;
+  color: var(--grey);
+}
+
+/* Section 9: Closing CTA */
+.close {
+  border-top: 3px solid var(--ink);
+}
+.close h2 {
+  font-size: clamp(38px, 5.8vw, 82px);
+  max-width: 16ch;
+}
+.close .lede {
+  color: var(--soft);
+}
+
+@media (max-width: 980px) {
+  .hero__grid,
+  .choice,
+  .split,
+  .rescue__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .half--gamut {
+    border-right: 0;
+    border-bottom: 3px solid var(--ink);
+  }
+  .hero__art {
+    order: 2;
+  }
+  .hero__art img {
+    max-width: 420px;
+    max-height: 460px;
+  }
+  .nums li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .amps,
+  .kit3,
+  .qa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .half__head {
+    flex-direction: column;
+  }
+  .does li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .btn {
+    width: 100%;
+  }
+  .site-nav .btn {
+    width: auto;
+  }
+  .listen {
+    width: auto;
+  }
+  .steps li {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .steps li::before {
+    font-size: 32px;
+  }
+  .esr i {
+    width: 88px;
+  }
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+
 <header class="site-nav">
-  <a class="site-nav__mark" href="./" aria-label="Undertone, home">UNDERTONE</a>
+  <a class="site-nav__mark" href="./" aria-label="Undertone, home"><svg class="nav-logo" viewBox="0 0 796 164" width="184" height="38" aria-hidden="true">
+  <g aria-hidden="true">
+    <path d="M54 52 L22 33 L39 28 L4 5 L27 38 L17 41 Z" fill="#c4f542"/>
+    <path d="M44 96 L20 104 L30 110 L7 121 L29 112 L22 106 Z" fill="#c4f542"/>
+    <path d="M742 54 L775 34 L758 29 L793 5 L769 39 L780 42 Z" fill="#c4f542"/>
+    <path d="M748 94 L773 103 L763 109 L787 119 L764 111 L771 105 Z" fill="#c4f542"/>
+    <path d="M48 134 L168 133 L184 123 L198 142 L214 126 L228 138 L244 132 L528 133 L544 121 L559 144 L575 123 L590 140 L606 128 L620 135 L748 131" fill="none" stroke="#c4f542" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="miter"/>
+  </g>
+  <g>
+    <text x="406" y="100" text-anchor="middle" class="nav-wm nav-wm--bone">UNDERTONE</text>
+    <text x="389" y="117" text-anchor="middle" class="nav-wm nav-wm--teal">UNDERTONE</text>
+    <text x="398" y="107" text-anchor="middle" class="nav-wm nav-wm--front">UNDERTONE</text>
+  </g>
+</svg></a>
   <nav class="site-nav__links" aria-label="Main">
-    <a class="wide" href="#firmwares">Gamut and PALETTE</a>
+    <a class="wide" href="#firmwares">Gamüt &amp; PALETTE</a>
     <a href="editor.html">Editor</a>
     <a href="#rescue">Rescue</a>
     <a class="wide" href="#kit">Kit</a>
@@ -189,98 +823,166 @@ h2{font-size:clamp(40px,6.4vw,104px);line-height:.88;font-weight:900;font-variat
 
 <main id="main">
 <section class="hero" id="top" aria-labelledby="h-top">
-  <div class="wrap">
-    <p class="word" id="word" aria-hidden="true"><span style="--i:0">G</span><span style="--i:1">A</span><span style="--i:2">M</span><span style="--i:3">U</span><span style="--i:4">T</span></p>
-    <div class="hero__base">
-      <h1 id="h-top"><b>Gamut 1.0</b>Open firmware for the Donner Pocket X and <span style="white-space:nowrap">M-VAVE</span> BlackBox</h1>
-      <div class="hero__side">
-        <p>Neural amp models, your own cabinet IRs, drives and effects in a chain you put in any order, with USB audio and MIDI, a tuner and a preset editor in the browser. Installed from Chrome or Edge in about two minutes.</p>
-        <p>Built on Undertone, the open kit for pedal firmware.</p>
-        <div class="row" style="margin-top:20px">
-          <a class="btn btn--ink" href="install.html">Install Gamut</a>
-        </div>
-        <button class="listen" type="button" id="listen" aria-pressed="false"><i aria-hidden="true"></i><span>Play the riff that moves the letters</span></button>
-        <p class="riffnote" id="riffnote" role="status"></p>
-        <audio id="riff" preload="none"><source src="assets/audio/riff.m4a" type="audio/mp4"></audio>
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <div class="hero__logo-wrap">
+        <svg class="hero__logo" viewBox="0 0 796 164" width="796" height="164" role="img" aria-label="UNDERTONE">
+  <g aria-hidden="true">
+    <path d="M51.1 54.3 L26.7 33.3 L40.7 29.1 L2.6 8.2 L33.9 34.1 L15.7 38.7 Z" fill="#c4f542"/><path d="M41.9 97.9 L37.4 97.6 L35.0 98.6 L33.2 98.8 L29.6 100.7 L25.5 103.0 L23.8 105.1 L21.4 105.9 L17.4 106.1 L14.9 109.3 L12.9 112.6 L11.9 115.9 L12.1 116.1 L15.1 115.1 L18.9 113.9 L20.8 112.7 L23.4 111.7 L27.1 109.3 L28.6 107.3 L31.9 106.0 L35.1 105.4 L38.7 104.6 L39.8 101.0 L42.1 98.1 Z" fill="#c4f542"/><path d="M744.4 52.6 L780.8 35.3 L763.4 29.4 L795.5 3.5 L755.3 24.8 L772.1 29.8 Z" fill="#c4f542"/><path d="M752.0 82.1 L754.2 84.4 L757.7 85.9 L759.2 87.1 L761.7 89.1 L766.5 89.9 L769.1 90.4 L771.5 91.0 L775.6 93.1 L776.6 93.4 L780.7 95.9 L783.3 96.3 L785.4 96.8 L789.3 97.5 L791.9 98.1 L792.1 97.9 L790.6 95.3 L787.6 92.9 L785.7 90.6 L783.2 89.9 L779.0 87.7 L777.3 88.3 L773.3 86.4 L770.4 85.5 L767.7 84.6 L764.6 83.6 L762.9 81.2 L758.8 80.5 L754.8 81.3 L752.0 81.9 Z" fill="#c4f542"/><path d="M596.0 27.4 L604.8 18.8 L610.1 22.8 L620.1 3.0 L606.0 20.0 L602.6 11.5 Z" fill="#c4f542"/><path d="M66.0 136.1 L72.4 137.1 L76.5 136.9 L83.3 138.4 L88.5 138.1 L95.5 139.7 L102.5 139.6 L106.6 140.4 L114.9 140.2 L118.7 140.2 L124.2 140.7 L132.4 139.9 L137.1 140.6 L142.9 140.6 L150.2 138.4 L153.1 138.1 L160.3 139.2 L166.5 139.7 L172.2 138.1 L177.0 139.2 L183.8 138.8 L191.0 137.6 L196.1 136.3 L203.0 138.2 L209.1 137.0 L212.4 137.7 L219.3 138.0 L225.4 137.3 L232.7 136.3 L237.4 136.3 L241.1 136.7 L250.2 139.3 L255.5 137.4 L260.8 139.2 L266.9 138.7 L273.4 137.6 L276.9 139.3 L283.4 138.9 L290.3 138.7 L295.7 139.2 L302.2 139.6 L308.2 138.9 L313.2 139.4 L320.2 140.6 L324.9 139.8 L331.0 140.3 L337.3 140.1 L342.6 140.6 L350.0 139.8 L354.2 138.1 L360.5 139.1 L366.3 137.6 L371.9 138.2 L378.0 136.6 L378.0 136.4 L372.0 136.8 L366.4 135.0 L360.7 135.4 L354.4 133.6 L349.3 134.0 L342.9 133.8 L338.1 132.6 L331.9 131.8 L325.4 130.5 L321.1 130.5 L314.8 128.9 L307.9 128.6 L301.8 129.3 L296.3 129.1 L290.2 128.9 L283.0 129.6 L278.1 129.4 L273.3 128.3 L265.7 130.2 L261.7 130.3 L255.2 129.4 L250.6 130.9 L242.7 128.9 L237.5 128.5 L232.0 128.9 L224.4 129.8 L219.0 130.7 L213.2 130.4 L208.7 129.6 L203.4 130.8 L196.6 128.8 L189.7 129.5 L182.9 130.5 L177.7 130.7 L172.1 129.2 L165.7 130.5 L161.5 129.9 L154.0 128.7 L148.2 128.4 L141.2 130.6 L138.1 130.3 L132.5 129.4 L124.1 130.0 L119.0 129.6 L114.1 130.1 L106.3 131.3 L102.3 131.5 L95.7 132.7 L88.6 132.2 L83.3 133.7 L76.5 133.6 L72.3 135.3 L66.0 135.9 Z" fill="#c4f542"/><path d="M418.0 135.1 L423.7 135.1 L429.2 137.9 L437.3 136.5 L442.7 137.4 L446.8 137.6 L454.0 140.6 L458.7 140.0 L465.2 141.0 L470.5 138.5 L476.8 139.0 L484.4 140.6 L489.4 138.3 L495.4 140.4 L501.4 137.3 L505.5 137.9 L513.1 137.4 L516.6 137.1 L524.1 138.7 L529.9 137.7 L537.6 137.5 L540.9 136.3 L548.6 137.2 L552.6 136.7 L558.4 137.6 L566.1 136.0 L571.6 134.5 L576.7 135.0 L582.2 136.5 L588.0 135.1 L595.0 135.5 L598.8 136.3 L605.7 137.8 L613.6 135.7 L616.2 138.1 L623.9 138.7 L629.7 136.9 L634.6 138.7 L640.7 138.8 L647.3 138.7 L652.5 140.2 L659.8 139.2 L666.0 138.5 L670.7 138.7 L675.1 139.0 L680.7 140.4 L688.6 140.2 L692.7 138.7 L698.6 138.6 L704.8 136.6 L710.4 138.3 L717.1 138.3 L721.6 135.7 L726.6 136.2 L734.0 135.6 L734.0 135.4 L726.8 134.4 L721.3 132.6 L716.5 134.0 L711.7 132.8 L705.1 130.1 L698.0 131.0 L692.4 130.1 L688.1 130.1 L682.4 129.4 L677.4 127.4 L671.2 126.9 L665.3 126.8 L658.3 127.9 L652.9 128.6 L648.1 127.8 L640.6 128.3 L636.3 127.9 L629.2 126.6 L622.7 129.1 L619.2 128.3 L613.5 126.0 L604.9 128.8 L600.7 128.0 L595.8 126.6 L587.1 126.9 L582.3 128.3 L578.2 126.9 L571.0 126.3 L564.2 128.0 L558.0 129.3 L553.2 128.4 L549.2 128.3 L540.9 127.2 L536.5 128.0 L529.3 128.5 L525.0 128.5 L517.9 127.1 L512.7 126.7 L505.6 127.2 L499.2 126.6 L495.0 129.0 L489.3 126.6 L483.6 128.9 L478.4 127.3 L468.8 126.9 L463.3 129.3 L458.0 129.0 L455.0 130.9 L448.0 129.2 L442.5 130.7 L436.5 130.9 L429.1 134.1 L423.9 132.9 L418.0 134.9 Z" fill="#c4f542"/><path d="M15.2 48.4 L14.5 47.8 L13.8 45.9 L14.7 43.8 L16.4 42.6 L17.9 42.7 L18.7 44.8 L17.7 48.0 L16.3 49.2 Z" fill="#c4f542"/><path d="M779.7 50.6 L778.4 49.9 L777.7 48.1 L778.5 45.9 L779.6 45.1 L781.8 44.2 L781.9 46.6 L782.0 48.9 L781.0 51.5 Z" fill="#c4f542"/><path d="M549.3 124.1 L549.9 121.7 L551.1 120.0 L553.6 119.0 L554.7 120.7 L553.6 122.9 L552.0 123.9 Z" fill="#c4f542"/><path d="M601.9 150.4 L600.3 150.9 L600.3 148.3 L599.6 146.8 L601.0 145.6 L602.8 144.8 L604.1 146.3 L604.0 148.0 L603.5 149.9 Z" fill="#c4f542"/><path d="M239.9 150.3 L238.9 149.2 L238.8 147.7 L239.2 145.4 L240.8 145.8 L241.9 147.8 L241.6 150.1 Z" fill="#c4f542"/>
+    <path d="M54.1 51.9 L51.6 49.1 L49.6 45.9 L46.9 44.1 L43.9 41.6 L40.7 38.8 L38.2 36.5 L35.0 34.3 L32.0 32.3 L29.9 31.9 L32.8 31.3 L36.5 30.2 L40.1 28.8 L45.1 27.4 L41.0 24.0 L37.3 21.5 L33.8 19.5 L30.9 17.7 L27.5 15.8 L24.2 14.2 L20.1 11.9 L17.4 10.2 L13.8 8.4 L9.5 7.2 L6.1 5.9 L5.9 6.1 L8.7 8.7 L12.6 11.0 L15.7 13.0 L18.4 14.7 L22.7 17.2 L26.0 18.6 L29.3 20.5 L32.4 21.9 L35.9 23.9 L39.8 26.1 L42.8 26.9 L39.5 26.5 L35.7 28.0 L32.1 29.0 L27.4 30.9 L30.3 34.6 L33.2 36.8 L36.2 39.0 L38.6 41.2 L41.8 44.1 L45.0 46.7 L47.5 48.1 L50.1 50.8 L53.9 52.1 Z" fill="#0b0b0a"/><path d="M54.1 51.9 L51.2 49.3 L47.5 48.0 L44.4 45.9 L41.0 44.3 L36.9 43.4 L33.7 41.5 L29.9 39.8 L26.8 38.5 L23.2 37.2 L20.4 37.2 L23.1 36.8 L26.8 35.3 L29.6 34.8 L33.7 33.1 L37.3 31.6 L34.7 27.6 L31.6 25.5 L28.3 22.6 L24.9 19.7 L22.6 17.3 L19.2 14.8 L16.3 12.6 L12.8 9.8 L9.7 7.6 L6.1 5.9 L5.9 6.1 L8.8 8.7 L11.0 11.8 L14.6 14.8 L17.5 17.0 L20.7 19.5 L23.0 21.8 L26.5 24.7 L30.0 27.6 L33.0 29.4 L35.1 31.3 L33.0 31.2 L29.0 32.9 L26.2 33.4 L22.3 34.9 L18.2 37.3 L22.5 39.3 L25.8 40.8 L28.8 42.3 L32.4 44.0 L35.9 46.0 L40.1 47.0 L43.0 48.3 L46.4 50.6 L50.5 51.1 L53.9 52.1 Z" fill="#0b0b0a"/><path d="M46.0 93.9 L42.8 93.6 L39.2 94.2 L36.2 95.1 L33.1 95.9 L29.7 97.5 L26.9 98.6 L22.7 100.8 L26.0 103.7 L28.3 105.9 L31.0 107.3 L32.9 108.0 L30.5 108.0 L27.4 109.3 L24.3 110.2 L21.2 112.0 L18.6 113.1 L15.2 114.4 L12.4 115.7 L9.8 117.3 L6.9 119.9 L7.1 120.1 L10.7 119.5 L13.7 118.9 L16.6 117.9 L20.0 116.6 L23.0 115.3 L25.8 113.2 L28.5 112.2 L31.6 110.8 L35.5 108.5 L32.5 105.1 L29.9 103.7 L27.6 101.5 L25.6 101.6 L27.9 101.7 L31.0 100.8 L34.4 99.5 L37.2 98.7 L40.4 97.7 L43.5 95.8 L46.0 94.1 Z" fill="#0b0b0a"/><path d="M742.1 54.1 L745.8 53.7 L749.6 52.9 L753.0 50.8 L756.1 49.5 L759.0 48.3 L762.9 46.5 L765.9 45.2 L769.5 43.8 L772.8 42.4 L776.1 41.0 L780.5 37.8 L775.9 36.0 L771.7 34.6 L768.5 33.8 L764.7 32.4 L762.4 32.4 L764.9 30.9 L767.5 28.5 L770.3 26.6 L773.3 24.1 L775.7 22.0 L779.2 19.6 L781.8 17.0 L784.4 14.7 L787.6 11.7 L789.3 8.9 L792.1 6.1 L791.9 5.9 L788.3 7.8 L785.6 9.6 L782.3 12.3 L779.6 14.6 L777.1 17.1 L773.7 19.4 L771.2 21.8 L768.5 24.2 L765.6 26.1 L763.0 28.9 L759.7 32.7 L763.9 34.7 L767.8 36.1 L771.0 36.8 L775.3 38.2 L778.0 37.7 L774.9 38.6 L771.8 39.9 L768.5 41.0 L764.7 42.3 L761.7 43.6 L757.8 45.2 L754.7 46.4 L751.5 48.0 L748.3 50.1 L745.1 51.7 L741.9 53.9 Z" fill="#0b0b0a"/><path d="M742.1 54.1 L745.4 52.2 L749.1 50.5 L751.7 48.0 L755.4 45.3 L758.0 42.5 L761.0 40.3 L764.0 37.5 L767.2 35.4 L770.1 32.0 L766.4 30.1 L763.2 28.9 L759.8 28.3 L757.1 28.0 L754.1 27.4 L756.6 26.8 L760.6 25.5 L763.6 23.1 L766.5 21.7 L770.5 19.5 L773.6 17.6 L776.2 16.0 L779.9 14.3 L782.8 12.7 L785.8 10.9 L788.8 8.5 L792.1 6.1 L791.9 5.9 L788.1 7.2 L784.6 8.8 L781.6 10.4 L778.6 11.8 L774.9 13.5 L772.2 15.2 L769.1 17.2 L765.3 19.4 L762.2 21.0 L759.4 23.4 L755.7 24.9 L752.0 27.9 L756.6 29.9 L759.5 30.3 L762.7 30.8 L765.6 32.1 L767.9 32.4 L765.8 33.4 L762.3 35.3 L759.2 38.2 L756.2 40.4 L753.5 43.1 L749.9 45.9 L747.5 48.4 L744.3 50.7 L741.9 53.9 Z" fill="#0b0b0a"/><path d="M746.0 93.1 L745.5 92.4 L744.9 92.0 L745.3 91.2 L745.6 89.8 L746.8 88.4 L747.6 87.8 L749.8 86.9 L751.1 85.9 L753.3 85.4 L755.1 85.2 L756.1 85.4 L757.7 86.5 L759.4 87.7 L759.9 88.8 L760.7 91.2 L761.5 93.1 L760.6 94.3 L760.8 96.6 L760.0 97.6 L759.0 98.8 L758.5 99.3 L758.4 99.5 L758.8 99.2 L758.2 98.8 L758.3 97.3 L758.6 96.0 L759.3 94.6 L761.2 92.6 L763.0 91.0 L764.5 89.9 L766.5 89.4 L768.6 88.8 L770.3 89.5 L771.8 90.4 L772.8 92.0 L774.1 93.7 L774.5 95.8 L774.3 97.9 L773.8 99.9 L773.5 101.7 L772.6 103.5 L772.0 104.2 L771.7 104.6 L771.5 104.6 L771.8 104.4 L771.6 104.2 L771.8 102.9 L772.4 101.3 L772.7 99.6 L774.5 97.9 L775.7 96.6 L777.1 96.0 L778.7 95.5 L780.9 95.7 L782.2 96.4 L783.9 97.5 L785.2 98.5 L786.0 100.1 L787.3 101.5 L787.7 103.2 L787.5 104.9 L787.3 106.7 L786.6 108.1 L786.3 108.5 L785.7 108.8 L784.9 108.8 L784.8 109.1 L785.7 109.3 L786.6 109.3 L787.5 108.8 L788.7 107.2 L789.3 105.2 L789.9 103.1 L789.5 100.6 L788.3 98.7 L787.7 96.8 L785.8 95.0 L783.8 93.7 L781.7 92.6 L778.5 92.3 L776.1 93.0 L773.9 94.0 L772.2 95.8 L770.1 98.1 L769.5 100.5 L768.9 102.1 L768.5 104.3 L769.2 105.8 L770.3 107.1 L772.7 107.2 L774.0 105.9 L774.9 104.8 L775.9 102.4 L776.2 100.4 L776.7 98.2 L776.8 95.6 L776.2 92.8 L774.7 90.7 L773.3 88.8 L771.3 87.5 L768.7 86.6 L766.0 87.3 L763.5 87.8 L761.5 89.3 L759.6 91.0 L757.5 93.1 L756.4 95.1 L755.9 97.0 L755.9 99.2 L756.4 100.2 L757.0 101.8 L759.4 101.7 L760.9 100.9 L762.3 99.4 L763.5 97.3 L763.6 95.0 L764.4 93.1 L763.6 90.3 L762.9 87.6 L761.7 85.6 L759.5 84.0 L757.4 82.5 L755.1 82.0 L752.7 82.4 L749.8 83.1 L748.3 84.6 L746.2 85.8 L745.2 87.1 L743.9 89.1 L743.9 91.0 L744.0 92.4 L745.2 92.9 L745.8 93.3 Z" fill="#0b0b0a"/><path d="M200.4 20.9 L200.3 21.4 L200.0 21.6 L199.9 21.8 L199.1 22.6 L198.6 22.6 L197.0 23.3 L196.1 23.8 L194.2 24.2 L193.3 24.3 L192.3 24.1 L190.8 23.5 L189.7 22.4 L189.3 21.9 L189.1 20.1 L188.7 18.6 L188.8 17.2 L189.2 15.7 L190.0 15.0 L190.9 13.8 L191.4 12.9 L192.1 13.2 L191.4 12.6 L191.3 12.7 L191.3 13.4 L191.1 13.8 L189.9 14.6 L189.2 15.3 L187.4 16.5 L186.8 16.6 L184.9 16.9 L183.8 17.2 L182.4 16.5 L181.8 16.0 L180.8 14.8 L180.1 14.1 L180.0 12.6 L179.7 11.3 L180.0 10.0 L179.9 8.8 L180.2 7.9 L180.6 7.1 L181.2 6.6 L181.3 6.1 L181.5 6.1 L181.7 5.9 L181.2 5.4 L180.5 5.6 L179.7 5.8 L178.6 6.6 L177.4 7.9 L177.0 9.5 L176.6 11.2 L176.8 12.9 L177.1 15.3 L178.5 16.9 L179.6 18.2 L181.0 19.2 L183.4 20.0 L185.4 19.7 L187.3 19.3 L188.8 18.9 L190.8 17.2 L191.5 16.4 L192.8 15.3 L193.5 13.9 L193.5 12.3 L192.6 10.7 L191.5 11.1 L190.4 10.9 L189.1 12.4 L188.2 13.4 L187.2 14.6 L186.4 16.6 L186.0 18.7 L186.4 20.5 L186.5 22.8 L187.6 24.2 L189.0 26.0 L191.2 27.0 L193.0 27.5 L194.8 27.4 L197.1 26.8 L198.4 26.1 L200.1 25.3 L200.9 24.2 L201.8 22.5 L201.4 21.4 L201.1 21.2 L200.6 20.7 Z" fill="#0b0b0a"/><path d="M594.1 29.1 L597.1 27.6 L599.9 25.4 L602.7 22.6 L603.5 20.0 L604.5 22.0 L607.9 25.2 L610.5 21.6 L612.2 18.0 L613.9 14.9 L615.5 11.8 L617.9 8.3 L618.1 4.1 L617.9 3.9 L615.2 6.8 L612.7 10.1 L611.0 13.5 L609.4 16.7 L608.2 20.5 L607.7 22.8 L606.4 20.5 L603.3 17.3 L600.2 20.5 L597.6 23.0 L594.9 25.4 L593.9 28.9 Z" fill="#0b0b0a"/><path d="M594.1 29.0 L596.1 26.5 L597.6 23.2 L599.0 19.7 L600.6 16.5 L600.5 13.7 L600.7 15.9 L602.5 18.1 L604.8 20.7 L607.5 18.1 L610.4 15.8 L612.5 12.4 L614.4 10.4 L616.4 7.5 L618.1 4.1 L617.9 3.9 L614.6 6.0 L612.3 8.6 L610.3 10.7 L608.4 14.1 L605.8 16.5 L604.6 18.6 L604.1 17.0 L602.4 14.8 L599.8 11.6 L598.1 15.6 L596.6 18.6 L594.9 22.1 L593.7 25.7 L593.9 29.0 Z" fill="#0b0b0a"/><path d="M356.1 25.9 L356.1 22.3 L354.5 19.6 L353.0 16.4 L351.8 13.1 L349.1 10.9 L348.9 11.1 L349.5 14.3 L350.9 17.4 L352.6 20.5 L353.5 23.4 L355.9 26.1 Z" fill="#0b0b0a"/><path d="M366.1 24.0 L366.4 20.5 L365.3 17.0 L364.1 14.0 L363.9 14.0 L363.5 17.4 L364.6 20.9 L365.9 24.0 Z" fill="#0b0b0a"/><path d="M478.1 26.1 L481.4 23.9 L482.8 21.1 L485.1 18.4 L487.0 15.4 L488.1 12.1 L487.9 11.9 L484.9 14.0 L483.3 17.2 L481.2 19.9 L479.2 22.3 L477.9 25.9 Z" fill="#0b0b0a"/><path d="M38.0 133.7 L40.6 134.0 L43.0 134.4 L45.7 135.0 L47.9 135.0 L50.7 135.3 L53.0 135.9 L55.7 136.5 L58.4 135.3 L60.8 135.0 L63.3 134.3 L65.7 133.9 L68.3 133.0 L70.3 133.5 L72.8 134.0 L75.3 134.1 L77.6 134.5 L80.5 134.9 L83.0 135.8 L85.7 135.2 L88.7 135.5 L90.8 134.9 L93.6 135.2 L96.1 134.9 L98.5 135.5 L101.1 135.6 L104.0 136.5 L106.9 136.7 L109.2 136.9 L112.1 137.1 L114.8 136.6 L117.0 137.0 L119.5 136.6 L121.6 136.9 L124.6 137.9 L126.6 138.2 L129.2 138.8 L131.8 139.6 L134.7 139.7 L137.8 140.3 L139.3 137.8 L141.1 136.2 L142.1 133.5 L142.2 132.5 L143.1 133.4 L144.9 135.1 L147.0 136.1 L149.6 137.9 L152.4 135.5 L153.4 133.3 L154.7 131.4 L153.5 129.7 L153.3 131.8 L154.0 134.1 L154.7 136.5 L155.3 139.3 L156.0 142.0 L158.7 145.5 L160.8 141.6 L161.3 138.6 L161.8 136.5 L162.5 133.2 L163.0 131.0 L164.2 128.0 L163.0 126.7 L162.4 128.3 L163.5 130.3 L164.8 133.2 L166.0 135.4 L167.3 138.2 L169.9 141.3 L172.2 137.8 L172.4 135.0 L173.1 133.0 L173.6 131.0 L174.8 128.6 L172.8 127.0 L172.6 129.1 L173.2 131.5 L174.5 134.3 L175.1 136.3 L175.9 139.1 L176.6 141.6 L176.9 144.1 L179.3 147.7 L181.7 144.2 L182.2 141.6 L182.9 139.2 L183.7 137.1 L184.7 134.4 L185.3 131.9 L185.7 130.0 L184.7 128.3 L184.4 130.3 L185.6 132.8 L187.1 135.2 L188.1 137.2 L189.4 139.9 L192.3 143.0 L194.8 139.6 L195.4 137.4 L196.6 134.7 L197.4 132.2 L198.0 129.7 L199.0 127.5 L199.8 124.7 L200.2 122.5 L198.9 121.1 L198.4 122.8 L198.7 124.7 L199.3 127.8 L199.7 130.2 L200.4 132.7 L200.9 135.3 L201.9 138.0 L202.3 140.2 L202.8 142.5 L204.9 146.7 L207.1 142.5 L207.5 139.6 L207.7 137.1 L208.4 134.2 L208.4 131.6 L209.2 129.0 L209.8 126.3 L208.5 124.6 L207.6 126.1 L207.6 128.7 L208.5 131.3 L208.8 133.6 L209.3 136.4 L209.3 139.3 L210.0 142.2 L210.6 144.6 L210.8 147.3 L210.9 150.1 L213.7 153.6 L215.7 149.8 L216.0 147.3 L216.3 144.4 L217.1 141.7 L217.6 139.5 L218.0 136.5 L218.8 134.3 L219.3 131.4 L220.1 128.8 L220.1 125.9 L218.5 124.4 L218.0 126.4 L218.6 128.3 L218.5 131.0 L219.3 134.0 L219.7 136.0 L220.1 138.6 L220.3 141.6 L220.7 143.8 L221.0 146.4 L221.0 149.0 L222.7 153.1 L225.1 149.5 L226.0 146.6 L226.1 144.4 L226.9 141.5 L227.2 139.6 L228.1 136.7 L228.3 134.6 L229.2 131.9 L229.6 129.0 L228.6 127.7 L228.4 129.4 L229.6 131.7 L230.3 134.3 L231.7 136.7 L232.6 138.9 L233.6 141.5 L236.1 144.9 L238.3 141.3 L238.5 138.8 L239.1 136.1 L239.9 133.2 L240.2 130.5 L240.9 128.1 L240.5 126.3 L239.5 127.9 L239.8 130.3 L240.3 133.3 L241.0 135.6 L241.7 138.5 L244.4 141.9 L246.0 138.1 L247.2 135.6 L247.9 133.3 L247.7 132.0 L247.5 133.6 L249.2 135.2 L250.2 137.5 L251.3 139.7 L253.7 142.8 L255.9 139.7 L256.5 137.1 L256.6 134.6 L257.2 132.3 L258.0 129.4 L258.1 127.3 L257.4 125.9 L257.3 127.5 L257.8 129.8 L258.9 132.8 L259.7 134.9 L261.1 137.7 L262.1 139.9 L264.4 143.6 L266.2 139.5 L266.3 137.1 L267.2 135.4 L267.7 132.1 L267.9 130.0 L268.4 127.4 L268.0 126.1 L267.3 127.4 L267.9 129.7 L268.5 132.3 L269.3 134.9 L270.1 137.0 L271.8 140.1 L274.8 137.8 L276.4 135.9 L277.7 133.8 L278.3 132.3 L279.2 133.6 L280.9 135.9 L283.4 138.0 L285.3 136.9 L287.7 136.5 L289.4 135.3 L291.1 135.0 L292.9 135.0 L295.9 135.1 L298.2 134.5 L299.9 134.3 L302.2 134.5 L305.2 134.9 L307.4 135.3 L310.4 135.7 L313.0 135.5 L315.8 135.5 L318.0 135.9 L320.7 135.8 L323.5 135.9 L326.3 135.9 L329.2 135.6 L332.1 135.7 L334.8 136.0 L337.3 135.4 L339.4 135.1 L341.9 134.8 L344.4 134.5 L346.8 133.7 L349.1 134.4 L351.6 134.3 L354.8 134.1 L357.0 134.2 L359.4 134.5 L362.1 134.4 L364.4 134.6 L366.9 134.3 L368.6 134.5 L371.1 135.0 L373.7 135.1 L376.3 135.0 L378.9 135.1 L381.8 135.9 L384.0 135.8 L387.0 136.4 L389.7 136.1 L392.3 135.7 L394.8 135.7 L397.7 135.4 L399.8 135.2 L402.8 134.5 L404.6 134.6 L407.2 134.5 L410.0 134.6 L411.7 134.5 L414.4 134.4 L417.0 134.1 L419.4 133.7 L421.9 134.0 L424.3 133.4 L427.3 133.7 L429.5 133.8 L431.7 134.4 L435.0 135.0 L437.8 135.2 L440.2 134.8 L443.0 133.9 L445.5 133.5 L447.4 132.9 L450.1 132.4 L452.6 131.7 L453.6 132.7 L455.3 133.8 L456.9 135.1 L459.4 136.7 L461.9 134.8 L463.9 133.5 L465.2 131.9 L466.3 133.8 L467.9 135.7 L469.8 138.0 L472.7 140.3 L474.5 137.3 L476.1 135.4 L476.9 133.0 L478.4 131.3 L478.2 129.8 L478.5 131.5 L479.9 134.0 L480.7 135.9 L481.9 138.4 L484.4 141.1 L486.4 137.7 L487.1 135.5 L487.7 132.8 L488.2 131.0 L489.3 128.4 L488.8 126.8 L487.7 128.1 L488.4 130.8 L488.7 133.4 L489.4 136.2 L490.2 138.4 L490.4 141.1 L492.6 144.1 L494.2 140.7 L494.4 137.7 L494.7 135.4 L495.4 132.5 L495.9 129.8 L496.7 127.2 L495.5 125.6 L495.1 127.4 L495.4 129.9 L496.4 132.1 L496.6 134.5 L497.2 137.0 L497.9 139.4 L499.3 142.4 L501.9 139.8 L502.9 137.3 L503.6 135.3 L504.9 133.4 L505.9 130.8 L506.7 128.5 L506.6 126.9 L506.3 128.6 L506.4 131.3 L507.1 133.7 L507.8 136.5 L508.5 138.9 L509.1 141.2 L509.8 143.3 L511.8 147.3 L514.2 143.6 L514.9 140.6 L514.9 138.0 L515.6 135.5 L516.4 132.8 L516.8 130.3 L516.7 128.5 L515.2 129.9 L516.3 132.7 L516.9 134.3 L517.4 136.7 L518.5 139.5 L520.8 142.8 L522.7 139.2 L523.5 136.2 L523.8 134.3 L524.6 132.0 L525.3 129.7 L525.5 127.1 L525.1 125.4 L524.1 127.5 L525.5 129.3 L525.7 132.3 L526.9 134.8 L527.6 137.3 L528.5 139.1 L529.9 143.3 L533.3 139.8 L534.1 136.7 L535.0 134.1 L536.3 131.7 L537.3 129.2 L538.1 126.7 L538.0 124.9 L536.9 126.0 L536.9 128.6 L537.7 131.7 L538.0 133.9 L538.7 136.5 L539.2 139.1 L539.8 141.5 L539.9 144.1 L540.4 147.1 L541.2 149.7 L543.5 153.0 L545.5 149.4 L545.7 147.1 L547.0 144.6 L547.3 142.4 L548.5 139.5 L548.5 137.2 L549.7 134.5 L550.5 131.9 L549.2 130.7 L549.2 132.4 L550.4 134.3 L551.2 136.9 L553.3 140.8 L556.3 137.8 L558.2 136.4 L559.8 133.8 L561.2 131.8 L560.6 130.9 L560.0 131.9 L561.2 135.1 L562.1 137.7 L562.6 139.9 L563.3 142.7 L566.0 146.2 L568.0 142.5 L568.6 140.2 L569.4 137.6 L570.3 135.4 L571.1 132.9 L571.9 130.4 L572.3 127.4 L572.9 125.2 L574.1 123.0 L573.1 121.1 L571.7 122.6 L572.0 125.7 L572.9 128.2 L573.0 131.1 L573.3 133.5 L574.0 136.7 L573.8 139.3 L574.4 141.7 L576.0 145.9 L579.2 142.2 L579.5 139.7 L580.9 137.5 L581.8 134.6 L582.3 131.8 L583.2 129.4 L584.0 127.2 L583.7 125.6 L582.8 126.8 L583.5 129.6 L584.6 131.8 L585.4 134.0 L586.1 136.7 L588.4 140.4 L591.7 137.1 L592.4 134.6 L594.1 132.3 L594.8 130.2 L596.0 128.0 L595.6 126.9 L594.5 127.7 L595.2 130.3 L595.6 132.9 L596.3 135.4 L596.4 137.6 L597.0 140.4 L599.2 144.6 L601.4 140.5 L602.0 138.4 L602.9 136.2 L603.3 133.3 L603.7 131.2 L604.5 128.9 L604.2 127.1 L603.4 128.6 L604.0 131.1 L605.4 133.4 L605.9 135.6 L607.1 138.1 L608.9 141.3 L611.7 138.7 L613.1 136.6 L614.2 134.0 L615.1 131.8 L616.1 129.6 L616.6 127.3 L616.4 125.8 L615.8 127.0 L616.4 129.4 L617.5 132.0 L618.4 134.5 L619.1 136.2 L620.0 138.5 L622.4 142.4 L624.8 138.8 L626.1 137.2 L627.6 134.7 L628.2 132.5 L627.7 131.4 L628.1 132.9 L629.2 135.0 L631.5 138.3 L634.3 135.4 L635.4 133.4 L636.5 132.1 L637.9 130.2 L638.2 128.9 L638.2 130.1 L639.6 132.2 L641.4 134.9 L644.1 137.5 L647.1 135.4 L648.1 133.5 L649.7 131.6 L650.2 129.9 L649.1 131.2 L650.3 133.1 L651.3 135.4 L651.9 137.7 L654.3 140.6 L657.0 137.9 L658.3 135.8 L659.5 134.3 L661.2 132.7 L662.0 130.8 L663.1 131.7 L665.7 133.3 L668.2 134.3 L671.4 134.6 L673.9 134.7 L676.8 135.1 L678.9 134.8 L681.6 135.2 L683.4 135.8 L685.8 135.6 L688.3 136.0 L690.7 136.6 L693.1 137.0 L696.2 136.5 L698.6 135.7 L700.8 135.1 L704.1 134.8 L705.9 133.8 L708.0 134.4 L710.4 134.4 L712.6 134.9 L715.1 135.2 L717.5 135.6 L720.0 134.6 L722.3 134.2 L724.3 134.0 L726.5 133.2 L729.0 132.9 L731.2 133.5 L734.1 133.5 L736.3 133.5 L738.9 133.6 L740.8 133.9 L743.6 134.1 L745.7 134.0 L748.4 134.0 L750.8 134.3 L752.9 134.1 L755.3 134.1 L756.6 133.4 L758.1 132.6 L757.9 132.4 L756.5 133.2 L755.3 133.8 L752.9 133.6 L750.8 133.7 L748.5 133.3 L745.7 133.3 L743.7 133.3 L740.9 133.0 L739.0 132.6 L736.3 132.4 L734.1 132.2 L731.3 132.3 L729.1 131.6 L726.3 131.8 L723.9 132.4 L722.1 132.6 L719.5 133.1 L717.3 133.9 L715.4 133.3 L712.9 133.1 L710.7 132.3 L708.3 132.4 L705.7 131.6 L703.6 132.7 L700.5 132.9 L698.0 133.3 L695.6 134.0 L693.0 134.6 L691.3 134.2 L688.9 133.4 L686.0 132.9 L683.8 132.8 L682.1 132.3 L679.1 131.9 L677.0 131.9 L674.2 131.6 L671.7 131.6 L668.9 131.2 L667.0 130.6 L664.6 129.0 L661.0 127.8 L658.8 130.7 L657.1 132.1 L655.8 134.2 L654.6 136.2 L654.1 137.4 L655.0 136.7 L654.3 134.4 L653.0 131.7 L652.2 130.0 L650.1 126.7 L647.3 129.7 L645.5 131.6 L644.5 133.5 L644.6 134.4 L643.9 133.0 L642.2 130.5 L640.9 128.4 L638.3 125.6 L635.3 128.1 L633.9 130.1 L632.7 131.5 L631.4 133.8 L632.1 135.0 L632.0 133.5 L630.9 131.2 L628.0 128.1 L625.2 131.3 L624.6 133.3 L623.4 135.4 L621.8 137.4 L622.7 139.2 L623.1 137.4 L622.2 135.0 L621.5 133.3 L620.5 130.8 L619.5 128.4 L618.9 125.7 L615.8 122.6 L613.4 126.3 L612.9 128.4 L612.0 130.5 L611.1 132.7 L610.1 135.0 L608.7 137.0 L609.8 138.0 L610.3 136.9 L609.1 134.4 L608.5 132.1 L607.1 129.8 L606.6 127.5 L603.7 123.8 L601.3 127.8 L600.5 130.3 L599.9 132.6 L599.5 135.4 L598.8 137.3 L598.1 139.6 L599.1 141.2 L600.3 139.7 L599.8 137.1 L599.7 134.9 L598.9 132.2 L598.6 129.6 L597.8 126.7 L595.6 123.5 L593.0 126.4 L591.7 128.9 L591.1 130.7 L589.3 133.1 L588.6 135.6 L588.6 137.0 L589.4 135.7 L588.6 133.0 L587.7 130.4 L586.7 128.5 L586.0 125.7 L583.0 122.3 L580.8 126.0 L580.0 128.2 L579.0 130.9 L578.4 133.8 L577.8 136.1 L576.3 138.6 L575.9 141.2 L576.6 142.6 L577.8 141.1 L577.1 139.0 L577.4 136.4 L576.7 132.9 L576.4 130.8 L576.3 127.6 L575.4 125.0 L575.0 122.3 L573.1 117.7 L571.0 121.9 L569.8 123.9 L569.0 126.7 L568.6 129.7 L567.9 132.0 L567.2 134.2 L566.2 136.5 L565.4 139.2 L564.7 142.0 L566.4 142.9 L566.3 141.5 L565.9 139.1 L565.2 136.8 L564.4 134.1 L563.3 131.0 L561.8 127.9 L558.6 129.8 L557.2 132.0 L555.8 134.3 L553.9 135.7 L553.9 137.6 L554.3 135.9 L553.3 133.0 L552.1 130.7 L549.2 127.6 L547.2 131.2 L546.6 133.5 L545.5 136.5 L545.3 138.7 L544.2 141.5 L544.0 143.6 L542.8 146.2 L542.4 148.7 L542.7 149.9 L544.2 149.0 L543.5 146.4 L542.9 143.7 L543.0 141.0 L542.2 138.4 L541.8 135.8 L541.1 133.2 L540.7 131.1 L540.1 128.2 L540.1 125.6 L537.4 121.7 L535.1 125.6 L534.3 128.1 L533.4 130.4 L532.1 132.8 L531.0 135.9 L530.5 138.6 L530.6 140.3 L531.5 138.4 L530.5 136.3 L529.8 133.6 L528.5 131.6 L528.4 128.4 L527.1 126.5 L525.7 122.5 L522.7 126.3 L522.3 129.1 L521.7 131.1 L520.9 133.5 L520.5 135.6 L519.9 138.5 L520.5 139.9 L521.1 138.6 L520.3 135.9 L519.8 133.5 L519.0 131.6 L518.0 129.1 L515.6 125.9 L514.1 129.7 L513.5 132.2 L512.8 134.8 L512.2 137.6 L512.0 140.2 L511.4 142.9 L512.4 144.7 L512.4 142.4 L511.7 140.5 L511.3 138.1 L510.4 135.7 L509.8 133.0 L509.1 130.9 L509.0 128.3 L507.3 124.3 L504.4 127.3 L503.3 129.9 L502.5 132.2 L501.3 134.1 L500.5 136.3 L499.5 138.4 L499.1 139.8 L500.4 139.0 L499.7 136.4 L499.2 134.1 L498.9 131.5 L497.9 129.2 L497.8 126.9 L496.0 123.0 L494.0 126.7 L493.5 129.2 L492.9 132.0 L492.2 134.9 L491.7 137.4 L491.7 140.4 L492.1 141.7 L492.8 140.6 L492.7 137.9 L492.0 135.4 L491.1 132.9 L490.9 130.3 L490.2 127.4 L487.8 124.4 L486.8 127.7 L485.7 130.2 L485.3 132.3 L484.7 134.8 L484.2 136.8 L483.7 138.6 L484.0 137.3 L483.0 134.9 L482.1 132.9 L480.6 130.3 L478.6 127.3 L476.3 129.9 L474.7 131.8 L473.9 134.3 L472.5 136.1 L472.2 137.8 L471.7 136.4 L469.8 134.1 L468.1 132.3 L465.5 129.5 L462.4 131.5 L460.4 132.9 L459.2 134.4 L458.5 133.3 L456.7 131.9 L455.0 130.8 L452.9 129.3 L449.6 130.1 L446.8 130.5 L444.9 131.2 L442.4 131.6 L439.6 132.5 L437.7 132.8 L435.3 132.6 L432.3 132.0 L429.9 131.4 L427.4 131.3 L424.2 131.1 L421.8 131.6 L419.4 131.3 L416.6 131.7 L414.2 132.0 L411.6 132.1 L409.9 132.2 L407.2 132.1 L404.5 132.2 L402.6 132.2 L399.4 132.8 L397.5 133.0 L394.7 133.3 L392.1 133.4 L389.4 133.7 L387.1 134.0 L384.2 133.4 L382.1 133.5 L379.3 132.7 L376.3 132.6 L373.7 132.7 L371.4 132.6 L369.0 132.2 L366.9 131.9 L364.4 132.1 L362.2 131.9 L359.4 132.0 L357.1 131.8 L354.8 131.7 L351.5 131.8 L349.4 132.0 L346.7 131.3 L343.9 132.2 L341.7 132.4 L339.1 132.7 L336.8 133.0 L334.6 133.6 L332.2 133.2 L329.1 133.2 L326.2 133.4 L323.6 133.5 L320.8 133.2 L318.1 133.4 L315.9 133.1 L312.9 133.0 L310.5 133.2 L307.8 132.8 L305.5 132.4 L302.5 132.0 L299.9 131.8 L297.7 132.0 L295.6 132.6 L293.0 132.6 L290.9 132.6 L288.4 132.9 L286.7 134.1 L284.3 134.6 L284.0 135.6 L282.8 134.3 L281.1 131.9 L278.1 129.9 L275.6 132.3 L274.3 134.3 L272.9 136.1 L272.2 137.5 L272.6 136.1 L271.9 134.0 L270.9 131.6 L270.6 129.0 L269.7 126.6 L267.8 123.5 L266.0 126.8 L265.2 129.6 L265.1 131.7 L264.6 134.7 L263.9 136.5 L263.5 139.1 L264.3 140.8 L264.5 138.9 L263.4 136.6 L262.1 133.9 L261.3 131.9 L260.4 129.1 L259.9 126.6 L257.3 123.2 L255.4 126.9 L255.3 129.0 L254.6 131.6 L253.9 134.2 L253.9 136.7 L253.1 138.8 L253.9 140.0 L253.8 138.4 L252.7 136.3 L251.7 133.6 L249.9 132.0 L247.7 129.0 L245.1 132.3 L244.6 134.6 L243.4 137.2 L243.6 139.1 L244.4 137.7 L243.8 134.9 L243.2 132.7 L242.7 129.9 L242.5 127.5 L240.7 123.4 L238.2 127.1 L237.3 129.9 L237.1 132.6 L236.3 135.4 L235.7 138.3 L235.3 140.7 L236.2 141.9 L236.3 140.3 L235.3 137.9 L234.5 135.4 L233.2 133.1 L232.4 130.6 L231.2 128.1 L228.6 124.5 L226.5 128.5 L226.2 131.2 L225.3 133.9 L225.0 136.0 L224.1 138.9 L223.9 140.8 L223.0 143.8 L222.9 146.0 L222.1 148.7 L223.4 150.1 L224.0 148.7 L224.2 146.2 L223.9 143.3 L223.4 141.3 L223.4 138.3 L222.9 135.5 L222.5 133.2 L221.6 130.6 L221.7 127.9 L221.0 125.7 L219.4 121.3 L216.8 125.6 L216.8 128.5 L216.2 130.8 L215.7 133.6 L215.0 135.8 L214.4 138.9 L214.0 140.9 L213.0 143.7 L212.8 146.9 L212.4 149.1 L213.1 150.3 L214.2 149.4 L214.0 147.1 L213.8 144.2 L213.3 141.4 L212.5 138.9 L212.7 136.1 L212.1 133.1 L211.7 130.5 L210.8 128.2 L210.9 125.5 L207.9 121.3 L206.4 125.9 L205.9 128.2 L205.2 131.1 L205.1 133.7 L204.4 136.5 L204.1 139.1 L203.7 142.1 L205.5 143.4 L206.1 141.7 L205.6 139.5 L205.2 137.1 L204.2 134.4 L203.7 132.0 L203.0 129.4 L202.6 127.2 L202.0 124.1 L201.7 122.0 L199.4 117.8 L196.9 121.8 L196.5 123.9 L195.8 126.3 L194.8 128.6 L194.1 131.2 L193.4 133.5 L192.2 136.2 L191.5 138.6 L192.4 139.6 L192.4 138.2 L191.2 135.7 L190.1 133.6 L188.6 131.2 L187.5 128.8 L184.7 124.9 L182.3 129.2 L181.9 131.2 L181.4 133.5 L180.5 135.9 L179.7 138.2 L178.9 140.8 L178.3 143.5 L179.6 144.3 L180.2 143.3 L179.9 140.9 L179.2 138.2 L178.4 135.4 L177.7 133.0 L176.4 130.3 L175.9 128.4 L174.6 124.1 L171.6 127.5 L170.5 129.8 L169.8 132.0 L169.1 134.4 L168.9 137.3 L170.0 137.9 L170.3 136.7 L168.9 133.9 L167.8 131.7 L166.6 128.8 L165.5 127.0 L163.3 123.3 L161.0 127.0 L159.8 129.9 L159.3 132.5 L158.5 135.8 L158.0 138.0 L157.6 140.9 L158.1 142.2 L159.3 141.0 L158.5 138.5 L157.9 135.7 L157.3 133.2 L156.4 130.9 L154.9 126.7 L151.8 129.8 L150.5 131.7 L149.6 133.7 L149.4 134.7 L148.9 133.4 L146.7 132.4 L145.1 130.8 L141.6 129.3 L139.2 132.1 L138.5 134.4 L136.7 135.8 L136.5 137.2 L135.1 136.5 L132.3 136.6 L130.0 135.7 L127.3 135.2 L125.5 134.7 L122.3 133.8 L119.5 133.5 L117.0 133.8 L114.7 133.5 L111.9 133.9 L109.3 133.9 L107.1 133.9 L104.6 133.6 L101.6 132.9 L98.9 132.7 L96.2 132.3 L93.6 132.6 L90.6 132.5 L88.5 133.2 L85.6 133.0 L83.0 133.6 L80.9 132.9 L77.9 132.5 L75.4 132.2 L73.0 132.3 L70.6 131.8 L68.1 131.5 L65.3 132.6 L63.0 132.9 L60.5 133.7 L58.0 134.2 L55.5 135.5 L53.2 135.0 L50.8 134.5 L47.9 134.3 L45.7 134.5 L43.1 134.0 L40.6 133.8 L38.0 133.4 Z" fill="#0b0b0a"/><path d="M86.0 142.6 L90.7 142.5 L96.0 142.9 L100.7 142.3 L105.2 142.4 L110.9 142.8 L115.6 142.7 L120.2 142.5 L125.7 143.0 L129.8 143.1 L135.2 143.0 L140.3 143.1 L145.3 143.5 L149.8 143.1 L154.7 142.8 L159.6 143.0 L164.4 142.6 L169.8 143.0 L174.6 143.0 L179.3 142.7 L184.0 142.3 L188.8 142.8 L194.6 142.2 L198.8 141.9 L203.5 142.3 L209.2 141.7 L213.4 142.3 L218.4 142.4 L223.5 141.9 L228.2 141.6 L233.3 141.5 L238.5 141.2 L243.3 141.8 L248.0 141.2 L252.6 141.0 L258.1 141.6 L262.2 141.5 L267.6 141.5 L271.8 141.7 L277.0 142.3 L281.9 142.4 L287.2 142.1 L291.3 142.5 L296.2 142.3 L301.0 142.0 L306.1 142.1 L311.5 142.6 L316.3 143.2 L321.0 143.0 L325.6 143.1 L330.6 142.7 L335.2 143.0 L340.1 143.5 L345.1 143.4 L350.1 143.8 L354.3 143.2 L359.0 143.4 L364.7 143.7 L369.0 143.9 L374.0 143.9 L379.0 144.0 L383.9 144.6 L387.9 144.4 L392.9 144.9 L397.7 144.4 L403.3 144.8 L408.1 144.5 L412.9 144.2 L417.7 144.2 L422.8 143.9 L427.1 143.8 L432.3 144.0 L436.8 144.3 L442.5 143.5 L446.7 143.8 L452.4 142.9 L457.1 143.4 L462.2 142.6 L466.2 142.4 L471.3 142.9 L476.9 142.3 L480.9 142.0 L485.9 142.1 L491.3 142.0 L496.0 141.6 L496.0 141.4 L491.3 141.7 L486.0 141.6 L480.9 141.3 L476.8 141.5 L471.3 142.0 L466.3 141.2 L462.1 141.3 L457.1 141.9 L452.4 141.3 L446.7 142.0 L442.5 141.6 L436.7 142.2 L432.5 141.9 L427.1 141.5 L422.7 141.5 L417.6 141.7 L412.8 141.8 L408.0 142.1 L403.3 142.4 L397.7 142.0 L392.9 142.5 L388.0 142.1 L384.0 142.2 L379.2 141.7 L374.0 141.5 L369.1 141.7 L364.8 141.4 L359.0 141.2 L354.1 141.1 L350.0 141.7 L345.2 141.4 L340.1 141.4 L335.4 141.1 L330.6 140.7 L325.5 141.3 L321.0 141.0 L316.3 141.3 L311.6 140.8 L306.2 140.3 L301.0 140.2 L296.1 140.6 L291.4 140.7 L287.2 140.4 L281.9 140.6 L277.1 140.6 L272.0 139.9 L267.6 139.7 L262.2 139.8 L258.2 139.8 L252.7 139.1 L247.8 139.3 L243.3 140.0 L238.5 139.3 L233.2 139.5 L228.1 139.6 L223.3 139.7 L218.3 140.2 L213.5 140.1 L209.2 139.5 L203.5 140.1 L198.9 139.6 L194.4 139.8 L188.7 140.4 L184.0 139.9 L179.1 140.3 L174.6 140.6 L169.9 140.6 L164.4 140.2 L159.5 140.5 L154.6 140.4 L149.7 140.7 L145.3 141.1 L140.3 140.9 L135.2 141.0 L129.8 141.2 L125.8 141.3 L120.3 141.0 L115.6 141.3 L110.9 141.6 L105.3 141.5 L100.7 141.6 L96.0 142.3 L90.8 142.2 L86.0 142.4 Z" fill="#0b0b0a"/><path d="M566.0 143.1 L570.8 143.1 L575.3 143.3 L580.4 143.3 L585.0 143.9 L589.9 144.5 L595.2 144.3 L600.2 143.9 L604.6 144.7 L610.0 144.4 L614.7 144.6 L619.7 144.6 L625.0 144.7 L629.8 144.6 L634.4 144.4 L639.3 144.4 L644.4 144.8 L648.6 144.7 L654.1 144.6 L659.2 144.1 L663.7 144.5 L669.0 144.3 L673.5 144.4 L678.6 144.8 L683.5 144.8 L688.4 144.5 L692.7 145.3 L698.3 144.9 L702.4 143.7 L707.5 143.8 L711.8 143.4 L717.0 142.0 L721.6 141.7 L726.1 141.6 L731.7 140.3 L736.0 140.1 L736.0 139.9 L731.6 139.9 L726.0 140.9 L721.6 140.6 L716.8 140.7 L711.5 141.9 L707.5 142.0 L702.2 141.7 L698.0 142.7 L692.8 143.2 L688.6 142.4 L683.4 142.7 L678.6 142.9 L673.6 142.6 L669.0 142.6 L663.7 142.8 L659.2 142.4 L654.0 143.0 L648.6 143.1 L644.5 143.2 L639.4 142.8 L634.3 142.7 L629.7 142.8 L624.9 143.0 L619.8 142.8 L614.7 142.7 L610.0 142.3 L604.7 142.5 L600.3 141.7 L595.1 142.1 L589.9 142.6 L585.1 142.4 L580.5 142.1 L575.3 142.4 L570.8 142.6 L566.0 142.9 Z" fill="#0b0b0a"/><path d="M29.9 71.1 L28.0 71.5 L25.5 71.1 L24.6 68.1 L23.2 64.4 L25.4 63.5 L28.1 64.4 L28.8 66.9 L31.0 69.5 Z" fill="#0b0b0a"/><path d="M40.0 54.0 L39.2 52.8 L38.8 50.7 L39.5 49.4 L40.5 48.9 L41.6 50.9 L41.0 52.3 Z" fill="#0b0b0a"/><path d="M28.3 66.2 L27.9 67.3 L26.8 68.7 L24.5 68.2 L23.6 67.6 L23.6 65.2 L25.2 64.4 L26.5 64.6 L27.7 65.3 Z" fill="#0b0b0a"/><path d="M30.5 73.8 L31.5 71.4 L31.9 70.3 L35.2 68.0 L36.9 69.1 L38.6 69.4 L38.1 72.7 L35.4 74.6 L32.1 75.5 Z" fill="#0b0b0a"/><path d="M28.1 73.4 L26.1 72.9 L25.3 71.7 L25.1 70.4 L26.2 69.3 L28.2 69.6 L29.2 71.5 Z" fill="#0b0b0a"/><path d="M17.7 63.9 L16.6 64.3 L15.6 63.5 L15.7 62.2 L16.6 60.9 L18.3 61.5 L19.0 62.9 Z" fill="#0b0b0a"/><path d="M56.6 108.8 L57.0 107.9 L58.7 106.6 L60.2 106.1 L60.3 107.6 L59.4 108.8 L58.3 109.4 Z" fill="#0b0b0a"/><path d="M46.7 113.3 L44.6 112.9 L43.9 110.9 L44.1 109.7 L44.9 109.4 L46.2 109.1 L47.2 111.2 Z" fill="#0b0b0a"/><path d="M50.5 107.5 L51.2 106.5 L52.1 105.5 L53.3 104.2 L54.2 105.9 L55.3 107.1 L54.9 108.4 L53.1 109.0 L51.7 108.6 Z" fill="#0b0b0a"/><path d="M46.9 124.6 L45.2 125.0 L44.3 122.7 L44.7 121.8 L45.4 120.5 L47.6 121.7 L47.5 123.8 Z" fill="#0b0b0a"/><path d="M756.6 55.8 L755.3 55.3 L755.1 53.7 L754.9 52.5 L756.2 52.7 L756.8 53.3 L757.3 54.8 Z" fill="#0b0b0a"/><path d="M771.4 56.5 L772.2 55.6 L774.6 54.9 L775.7 55.1 L776.4 56.2 L775.4 57.0 L773.1 57.5 Z" fill="#0b0b0a"/><path d="M772.5 66.1 L771.6 67.1 L769.7 66.9 L768.9 65.8 L768.5 64.8 L770.1 64.0 L771.4 65.1 Z" fill="#0b0b0a"/><path d="M757.5 62.4 L756.3 62.8 L753.5 63.1 L752.8 61.4 L753.8 60.3 L755.3 59.3 L756.4 60.9 Z" fill="#0b0b0a"/><path d="M753.4 57.1 L751.6 55.3 L749.4 53.2 L749.4 49.2 L751.1 48.8 L752.9 47.8 L755.1 48.5 L756.1 53.3 L755.3 56.5 Z" fill="#0b0b0a"/><path d="M780.4 73.0 L777.5 74.0 L776.0 71.7 L774.1 68.6 L775.2 66.4 L777.9 66.8 L779.2 67.8 L781.8 68.9 L780.3 70.9 Z" fill="#0b0b0a"/><path d="M744.2 112.1 L742.8 111.3 L742.8 110.1 L742.9 108.6 L744.1 108.8 L745.0 109.5 L745.1 110.5 Z" fill="#0b0b0a"/><path d="M737.5 112.4 L736.2 111.4 L738.5 109.5 L740.5 109.7 L742.1 109.4 L743.9 111.0 L741.8 112.3 L740.8 113.5 L737.7 114.4 Z" fill="#0b0b0a"/><path d="M733.1 113.0 L732.7 112.5 L733.3 111.6 L734.5 111.7 L734.9 112.4 L734.7 113.4 L733.8 113.9 Z" fill="#0b0b0a"/><path d="M746.4 128.1 L745.8 126.3 L745.5 124.6 L746.9 123.3 L748.0 123.5 L748.3 125.2 L748.0 127.5 Z" fill="#0b0b0a"/><path d="M218.4 154.4 L219.1 153.2 L221.1 152.1 L223.6 151.2 L224.3 152.8 L224.9 153.6 L224.4 155.6 L221.6 156.1 L219.4 155.7 Z" fill="#0b0b0a"/><path d="M218.7 148.2 L216.7 148.8 L215.4 148.6 L214.9 147.4 L215.5 146.3 L216.4 145.9 L217.6 146.7 Z" fill="#0b0b0a"/><path d="M194.3 148.2 L193.8 147.2 L193.8 145.8 L194.8 144.7 L196.1 144.8 L196.1 146.6 L195.2 147.8 Z" fill="#0b0b0a"/><path d="M208.5 146.9 L206.5 147.4 L203.9 145.4 L203.6 144.1 L203.4 141.9 L206.0 142.3 L208.1 144.2 Z" fill="#0b0b0a"/><path d="M584.2 153.3 L582.7 151.2 L583.0 148.3 L584.0 147.0 L585.6 147.7 L586.2 149.9 L585.4 151.7 Z" fill="#0b0b0a"/><path d="M583.3 160.5 L582.2 161.2 L580.4 161.1 L579.0 160.7 L579.5 159.7 L580.3 159.1 L582.3 159.2 Z" fill="#0b0b0a"/><path d="M587.7 144.9 L585.8 144.9 L583.1 143.0 L581.9 141.3 L581.2 138.8 L582.9 137.9 L584.9 138.0 L587.6 139.9 L588.8 142.2 Z" fill="#0b0b0a"/><path d="M582.4 143.3 L581.2 142.5 L580.6 140.8 L580.9 139.2 L582.3 139.0 L583.7 140.3 L583.0 142.3 Z" fill="#0b0b0a"/><path d="M602.5 133.2 L601.6 133.9 L600.8 132.6 L600.4 131.6 L600.6 130.5 L602.3 131.3 L603.0 132.7 Z" fill="#0b0b0a"/><path d="M333.5 21.5 L332.5 20.4 L331.8 19.3 L332.4 18.2 L333.3 18.3 L334.2 19.0 L333.9 20.4 Z" fill="#0b0b0a"/><path d="M327.3 20.6 L325.9 19.7 L324.3 18.5 L324.5 16.5 L324.9 14.7 L326.8 16.3 L328.2 19.1 Z" fill="#0b0b0a"/><path d="M309.3 23.2 L307.1 22.0 L306.3 19.7 L307.5 17.9 L309.0 17.4 L310.3 18.9 L310.4 21.7 Z" fill="#0b0b0a"/><path d="M650.2 29.3 L648.5 29.3 L648.7 26.6 L649.4 25.1 L650.8 24.3 L651.5 26.2 L651.1 28.5 Z" fill="#0b0b0a"/><path d="M646.8 14.9 L645.7 13.8 L646.5 12.2 L647.3 11.4 L648.8 11.0 L649.2 12.9 L648.5 14.3 Z" fill="#0b0b0a"/><path d="M626.7 12.3 L626.5 11.7 L627.8 11.4 L628.5 11.7 L629.2 12.3 L628.2 13.1 L627.2 13.5 Z" fill="#0b0b0a"/>
+  </g>
+  <g class="hero__logo-pulse" id="logoPulse">
+    <text x="406" y="100" text-anchor="middle" class="svg-wordmark svg-wordmark--teal">UNDERTONE</text>
+    <text x="389" y="117" text-anchor="middle" class="svg-wordmark svg-wordmark--shadow">UNDERTONE</text>
+    <text x="398" y="107" text-anchor="middle" class="svg-wordmark svg-wordmark--front">UNDERTONE</text>
+  </g>
+</svg>
+      </div>
+
+      <h1 id="h-top">Your pedal. <em>Your firmware.</em></h1>
+      <p class="hero__sub">Open-source GPL-3.0 firmware for the Donner Pocket X and M-VAVE BlackBox. Run neural amp models, custom cabinet IRs, USB audio, and stereo effects — flashed from Chrome or Edge in about two minutes.</p>
+
+      <div class="hero__actions">
+        <a class="btn btn--ink" href="install.html">Install Gamüt</a>
+        <a class="btn btn--ghost" href="editor.html">Open the editor</a>
+      </div>
+
+      <div class="riff-bar">
+        <button class="listen" type="button" id="listen" aria-pressed="false">
+          <i aria-hidden="true"></i>
+          <span>Play the guitar riff</span>
+        </button>
+        <div class="vu" id="vu" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+      </div>
+      <p class="riffnote" id="riffnote" role="status"></p>
+      <audio id="riff" preload="none"><source src="assets/audio/riff.m4a" type="audio/mp4"></audio>
+
+      <ul class="hero__specs" aria-label="Key hardware numbers">
+        <li>12 NAM AMPS</li>
+        <li>16 USER SLOTS</li>
+        <li>8 IR SLOTS</li>
+        <li>2.9 ms BLOCK</li>
+        <li>−23 LUFS</li>
+      </ul>
+    </div>
+
+    <figure class="hero__art">
+      <img src="assets/img/fa007-hero-ink.png" width="1500" height="1520" alt="Hand-inked caricature guitarist stomping a pocket pedal connected to a laptop, unleashing lime lightning and tube amp stacks">
+    </figure>
+  </div>
+</section>
+
+<section class="choice" id="firmwares" aria-labelledby="h-choice">
+  <h2 class="sr" id="h-choice">Two firmwares built on Undertone</h2>
+
+  <article class="half half--gamut on-lime" aria-labelledby="h-gamut">
+    <div class="half__head">
+      <div>
+        <h2 id="h-gamut"><img class="fw-logo fw-logo--gamut" src="assets/img/gamut-logo-color.svg" width="796" height="172" alt="Gamüt"></h2>
+        <p class="half__role">Open guitar multi-effects firmware</p>
+      </div>
+      <div class="pedal" aria-hidden="true">
+        <img src="assets/img/gamut-play.png" width="248" height="249" alt="" loading="lazy" decoding="async">
+        <div class="pedal__knobs"><i></i><i></i><i></i></div>
+        <div class="pedal__fs"><i></i><i></i></div>
       </div>
     </div>
-  </div>
+    <p class="half__desc">Neural amp models, custom cabinet IRs, four classic drives, and a reorderable 12-block chain, with a live browser preset editor and the pedal as a class-compliant USB sound card.</p>
+    <p class="half__aside">Gamüt (Gamut 1.0) is the new name of the OpenPocket firmware. Each firmware keeps its own saved presets when you switch.</p>
+    <ul class="fw-specs">
+      <li>12 NAM AMPS</li>
+      <li>16 USER SLOTS</li>
+      <li>8 IR SLOTS</li>
+      <li>52 PRESETS</li>
+      <li>USB AUDIO &amp; MIDI</li>
+    </ul>
+    <div class="row">
+      <a class="btn btn--ink" href="install.html">Install Gamüt</a>
+      <a class="btn btn--ghost" href="editor.html">Launch editor</a>
+    </div>
+  </article>
+
+  <article class="half half--palette" aria-labelledby="h-palette">
+    <div class="half__head">
+      <div>
+        <h2 id="h-palette"><img class="fw-logo fw-logo--palette" src="assets/img/palette-logo-dark.svg" width="796" height="176" alt="PALETTE"></h2>
+        <p class="half__role">Four-module stereo instrument</p>
+      </div>
+      <img class="screen" src="assets/img/pal-01-home.png" width="480" height="480" alt="PALETTE's home screen showing the Clean Room preset with its four modules" loading="lazy">
+    </div>
+    <p class="half__desc">Twenty stereo effects arranged in any order across four modular slots, built on Undertone's shared base firmware with tap tempo and MIDI clock sync.</p>
+    <p class="half__notice">Status: PALETTE has passed its tests on a simulated pedal only and has not run on a real pedal yet.</p>
+    <ul class="fw-specs">
+      <li>4 MODULES</li>
+      <li>20 STEREO FX</li>
+      <li>TAP TEMPO</li>
+      <li>MIDI CLOCK</li>
+    </ul>
+    <div class="row">
+      <a class="btn btn--bone" href="install.html">Install PALETTE</a>
+      <a href="palette-guide.html">Read the PALETTE guide</a>
+    </div>
+  </article>
 </section>
 
 <section id="numbers" aria-labelledby="h-numbers">
   <div class="wrap">
-    <h2 id="h-numbers">Gamut in five numbers</h2>
+    <h2 id="h-numbers">Gamüt in five numbers</h2>
     <ul class="nums">
-      <li><b>12</b><span>neural amp models, players' captures from TONE3000, run on the pedal's own chip</span></li>
-      <li><b>16</b><span>slots for your own NAM captures, from TONE3000 or anywhere else, and 8 for cabinet IRs</span></li>
-      <li><b>52</b><span>preset slots you can overwrite, kept across updates</span></li>
-      <li><b>2.7<small>ms</small></b><span>a block of audio: 128 samples at 48 kHz</span></li>
-      <li><b>−23</b><span>LUFS for every preset, measured on real guitar, so switching keeps the volume</span></li>
+      <li><b>12</b><span>neural amp models trained specifically for the pedal's dual-core AC791N chip</span></li>
+      <li><b>16</b><span>slots for your own NAM captures from TONE3000 or anywhere else, plus 8 slots for cabinet IRs</span></li>
+      <li><b>52</b><span>preset slots you can overwrite and keep intact across firmware updates</span></li>
+      <li><b>2.9<small>ms</small></b><span>one block of audio: 128 samples running at 44.1 kHz</span></li>
+      <li><b>−23<small>LUFS</small></b><span>calibrated loudness for every preset, measured on real guitar so switching stays level</span></li>
     </ul>
   </div>
 </section>
 
 <section class="dark" id="amps" aria-labelledby="h-amps">
   <div class="wrap">
-    <h2 id="h-amps">Twelve amps, captured by players on TONE3000</h2>
-    <p class="lede">Each model is a Neural Amp Modeler capture of a real amp, published on TONE3000 and shipped with its author's permission. The pedal plays the capture's small A2-Lite network as it is. The bar is its ESR, how far that network is from the capture's full one on guitar: a shorter bar is a closer match, and left of the lime mark, at 0.05, the two are hard to tell apart.</p>
-    <div class="amps" style="--ink:var(--bone)">
-      <div class="amp"><b>Fender Super Reverb 1965</b><span>Edge of breakup, with its cabinet. Capture by amalgamaudio</span><span class="esr"><i aria-hidden="true" style="--e:27%"></i>ESR 0.034</span></div>
-      <div class="amp"><b>Vox AC30 Top Boost 1964</b><span>Edge of breakup, with its cabinet. Capture by amalgamaudio</span><span class="esr"><i aria-hidden="true" style="--e:23%"></i>ESR 0.028</span></div>
-      <div class="amp"><b>Bogner TM 26</b><span>Green channel, clean. Capture by torcuato</span><span class="esr"><i aria-hidden="true" style="--e:4%"></i>ESR 0.005</span></div>
-      <div class="amp"><b>Bogner TM 26</b><span>Plexi Red, low gain. Capture by torcuato</span><span class="esr"><i aria-hidden="true" style="--e:4%"></i>ESR 0.005</span></div>
-      <div class="amp"><b>Bogner TM 26</b><span>Blue, crunch. Capture by torcuato</span><span class="esr"><i aria-hidden="true" style="--e:11%"></i>ESR 0.014</span></div>
-      <div class="amp"><b>Bogner TM 26</b><span>Red, lead. Capture by torcuato</span><span class="esr"><i aria-hidden="true" style="--e:17%"></i>ESR 0.021</span></div>
-      <div class="amp"><b>Soldano SLO-100</b><span>Lead, with its cabinet. Capture by subterraneans</span><span class="esr"><i aria-hidden="true" style="--e:6%"></i>ESR 0.008</span></div>
-      <div class="amp"><b>Soldano SLO-100</b><span>Rhythm, with its cabinet. Capture by subterraneans</span><span class="esr"><i aria-hidden="true" style="--e:29%"></i>ESR 0.036</span></div>
-      <div class="amp"><b>Orange Dual Terror</b><span>Unboosted, mids, with its cabinet. Capture by chuggernautxanner</span><span class="esr"><i aria-hidden="true" style="--e:9%"></i>ESR 0.011</span></div>
-      <div class="amp"><b>Orange Dual Terror</b><span>Boosted, scooped, with its cabinet. Capture by chuggernautxanner</span><span class="esr"><i aria-hidden="true" style="--e:18%"></i>ESR 0.022</span></div>
-      <div class="amp"><b>Orange Jim Root Terror</b><span>Gain 5. Capture by CavLabs</span><span class="esr"><i aria-hidden="true" style="--e:36%"></i>ESR 0.045</span></div>
-      <div class="amp"><b>Orange Jim Root Terror</b><span>Gain 7. Capture by CavLabs</span><span class="esr"><i aria-hidden="true" style="--e:35%"></i>ESR 0.043</span></div>
+    <h2 id="h-amps">Twelve amps, trained to match real captures</h2>
+    <p class="lede">Each model is a compact neural network trained to match a community capture of a real amplifier. The bar shows its ESR on 20 seconds of unseen guitar: shorter is closer, and left of the Electric Lime mark at 0.05 the model and capture are hard to tell apart.</p>
+    <div class="amps">
+      <div class="amp"><b>Fender Twin Reverb</b><span>Normal, bright · Capture by Tim R</span><span class="esr"><i aria-hidden="true" style="--e:5%"></i>ESR 0.006</span></div>
+      <div class="amp"><b>Vox AC15 Top Boost</b><span>Capture by Phillipe P</span><span class="esr"><i aria-hidden="true" style="--e:36%"></i>ESR 0.045</span></div>
+      <div class="amp"><b>Magnatone Super 59 Mk II</b><span>Capture by Tim R</span><span class="esr"><i aria-hidden="true" style="--e:7%"></i>ESR 0.009</span></div>
+      <div class="amp"><b>Friedman Dirty Shirley Mini</b><span>Clean · Capture by Sascha S</span><span class="esr"><i aria-hidden="true" style="--e:11%"></i>ESR 0.014</span></div>
+      <div class="amp"><b>Marshall JCM900</b><span>50 W Dual Verb · Capture by Tim R</span><span class="esr"><i aria-hidden="true" style="--e:9%"></i>ESR 0.011</span></div>
+      <div class="amp"><b>Friedman Dirty Shirley Mini</b><span>Crunch · Capture by Sascha S</span><span class="esr"><i aria-hidden="true" style="--e:26%"></i>ESR 0.033</span></div>
+      <div class="amp"><b>Marshall JCM2000 DSL</b><span>Lead · Capture by Tim R</span><span class="esr"><i aria-hidden="true" style="--e:34%"></i>ESR 0.042</span></div>
+      <div class="amp"><b>Mesa Boogie Mark IV</b><span>Capture by Roman A</span><span class="esr"><i aria-hidden="true" style="--e:33%"></i>ESR 0.041</span></div>
+      <div class="amp"><b>Marshall JVM</b><span>OD2 · Capture by Phillipe P</span><span class="esr"><i aria-hidden="true" style="--e:45%"></i>ESR 0.056</span></div>
+      <div class="amp"><b>Splawn Pro Mod</b><span>Second gear · Capture by Tim R</span><span class="esr"><i aria-hidden="true" style="--e:42%"></i>ESR 0.052</span></div>
+      <div class="amp"><b>Peavey 5150</b><span>Block letter, boosted · Capture by Helga B</span><span class="esr"><i aria-hidden="true" style="--e:52%"></i>ESR 0.064</span></div>
+      <div class="amp"><b>Peavey 6505+</b><span>Red channel, MXR drive · Capture by Helga B</span><span class="esr"><i aria-hidden="true" style="--e:100%"></i>ESR 0.124</span></div>
     </div>
-    <p class="amps-note" style="color:var(--soft)">Eight captures hold their cabinet: play them with the CAB block off. The four TM 26 and Jim Root Terror amps want a cabinet IR in the CAB block. Load a capture of your own into one of the 16 slots from the editor. The list and the credits: <a href="https://github.com/VinSpee/undertone/blob/main/docs/NAM.md">NAM.md</a>. Product names belong to their owners and only describe the sound.</p>
+    <p class="amps-note">High-gain captures are harder for a small network, so their ESR is higher. The amp models contain no cabinet: the CAB block plays a cabinet IR you load. Add your own captures to any of the 16 user slots from the editor. Full list and training details: <a href="https://github.com/VinSpee/undertone/blob/main/docs/NAM.md">NAM.md</a>. Product names belong to their owners and describe the sound only.</p>
     <div class="drives">
-      <h3>Four drives</h3><span>TS9</span><span>Klon</span><span>MXR M77</span><span>HM-2</span>
+      <h3>Four drives</h3>
+      <span>TS9</span>
+      <span>Klon</span>
+      <span>MXR M77</span>
+      <span>HM-2</span>
     </div>
   </div>
-</section>
-
-<section class="choice" id="firmwares" aria-labelledby="h-choice">
-  <h2 class="sr" id="h-choice">Two firmwares to choose from</h2>
-  <p class="choice__label">Pick one. Each keeps its own presets.</p>
-  <article class="half half--gamut on-lime" aria-labelledby="h-gamut">
-    <div class="art" aria-hidden="true">
-      <div class="pedal"><img src="assets/img/gamut-play.png" width="248" height="249" alt="" loading="lazy" decoding="async"><div class="pedal__knobs"><i></i><i></i><i></i></div><div class="pedal__fs"><i></i><i></i></div></div>
-    </div>
-    <h2 id="h-gamut">Gamut<small>1.0, the firmware for playing</small></h2>
-    <p>NAM amps, your own cabinet IRs, drives and effects in a chain of blocks in any order, with a preset editor in the browser and the pedal as a USB sound card.</p>
-    <ul class="chip"><li>12 NAM models</li><li>16 NAM slots</li><li>8 IR slots</li><li>52 presets</li><li>USB audio</li><li>Tuner</li></ul>
-    <p class="aside">Gamut is the new name of the OpenPocket firmware. The installer and the editor of the original OpenPocket project still call it OpenPocket v50.</p>
-    <div class="row"><a class="btn btn--ink" href="install.html">Install Gamut</a></div>
-  </article>
-  <article class="half half--palette" aria-labelledby="h-palette">
-    <div class="art"><img class="screen" src="assets/img/pal-01-home.png" width="480" height="480" alt="PALETTE's home screen: the Clean Room preset with its four modules" loading="lazy"></div>
-    <h2 id="h-palette">PALETTE<small>v01, a four-module stereo instrument</small></h2>
-    <p>Twenty stereo effects in four modules you can put in any order, with tap tempo and MIDI clock.</p>
-    <p class="warn">It has passed its tests on a simulated pedal only. It has not run on a real pedal yet.</p>
-    <div class="row"><a class="btn" href="install.html">Install PALETTE</a><a href="palette-guide.html">Read the PALETTE guide</a></div>
-  </article>
 </section>
 
 <section id="editor" aria-labelledby="h-editor">
   <div class="wrap split">
     <div>
-      <h2 id="h-editor">The editor, in your browser</h2>
-      <p class="lede">Plug the pedal in over USB and change everything it holds from Chrome or Edge. Nothing to install.</p>
+      <h2 id="h-editor">The editor, right in your browser</h2>
+      <p class="lede">Plug the pedal in over USB and edit everything it holds from Chrome or Edge. No drivers and nothing to install.</p>
       <ul class="does">
-        <li><b>Presets</b>Search, load, rename, copy, move and back up all 52.</li>
-        <li><b>Sound</b>Every block of the chain, Compare with the saved preset, and the chip's load.</li>
-        <li><b>Models</b>The 16 NAM slots and the 8 cabinet IR slots, filled from your files or TONE3000's catalogue.</li>
-        <li><b>MIDI</b>The pedal's Control Change numbers, and controls learned from yours.</li>
+        <li><b>Presets</b><span>Search, load, rename, copy, reorder, and back up all 52 slots.</span></li>
+        <li><b>Sound</b><span>Adjust every block in the chain, Compare with the saved preset, and watch live DSP load.</span></li>
+        <li><b>Models</b><span>Fill the 16 NAM slots and 8 cabinet IR slots from local files or the TONE3000 catalogue.</span></li>
+        <li><b>MIDI</b><span>Inspect the pedal's Control Change map and learn controls directly from external gear.</span></li>
       </ul>
       <div class="row"><a class="btn btn--ink" href="editor.html">Open the editor</a></div>
     </div>
-    <figure class="shot"><img src="assets/img/editor-sound.webp" srcset="assets/img/editor-sound-800.webp 800w, assets/img/editor-sound.webp 1760w" sizes="(max-width: 980px) 100vw, 58vw" width="1760" height="1100" alt="The editor's Sound section: preset 01 Twin Clean, its blocks in a row and the NAM amp's settings" loading="lazy"></figure>
+    <figure class="shot">
+      <img src="assets/img/editor-sound.webp" srcset="assets/img/editor-sound-800.webp 800w, assets/img/editor-sound.webp 1760w" sizes="(max-width: 980px) 100vw, 56vw" width="1760" height="1100" alt="The browser editor's Sound view showing preset 01 Twin Clean, the signal chain blocks, and the NAM amp settings" loading="lazy">
+    </figure>
   </div>
 </section>
 
@@ -289,9 +991,9 @@ h2{font-size:clamp(40px,6.4vw,104px);line-height:.88;font-weight:900;font-variat
     <h2 id="h-rescue">Rescue kit for a pedal that will not start</h2>
     <div class="rescue__grid">
       <div>
-        <p class="lede" style="margin-top:0">A BlackBox with a black screen goes back to M-VAVE's firmware over USB, from a Mac or a Windows PC. You need no extra hardware.</p>
-        <p class="small">A pedal that restarts in a loop, or stays in update mode, needs only the installer's rescue section.</p>
-        <p class="note-box">The installer cannot put Gamut on a BlackBox that ever ran M-VAVE V22 or V23. One such pedal runs Gamut, installed from a Mac's Terminal with the project's source code (<a href="https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md#gamut-on-a-blackbox-with-v22-or-v23">the steps</a>). The rescue tool has worked on a real pedal from a Mac. The <code>undertone</code> command that now runs it, and the Windows rescue, have not been tried on a real pedal yet.</p>
+        <p class="lede" style="margin-top:0">A BlackBox with a black screen returns to M-VAVE's official firmware over USB from a Mac or Windows PC, with no extra hardware.</p>
+        <p class="small">A pedal that restarts in a loop or stays in update mode needs only the browser installer's rescue section.</p>
+        <p class="note-box">The browser installer cannot put Gamüt on a BlackBox that ever ran M-VAVE V22 or V23. One such pedal runs Gamüt, installed from a Mac's Terminal using the project source (<a href="https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md#gamut-on-a-blackbox-with-v22-or-v23">steps</a>). The rescue tool has been verified on a real pedal from macOS; the unified <code>undertone</code> command and Windows rescue path have not been tested on physical hardware yet.</p>
         <div class="row">
           <a class="btn btn--ink" href="install.html#rescueCard">Get the rescue kit</a>
           <a class="btn btn--ghost" href="https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md">Read the rescue guide</a>
@@ -300,10 +1002,22 @@ h2{font-size:clamp(40px,6.4vw,104px);line-height:.88;font-weight:900;font-variat
       <div>
         <h3 class="steps-h">What the rescue does</h3>
         <ol class="steps">
-          <li><div><b>It checks first</b>It reads the pedal, saves a backup of the whole flash and writes nothing.<code><span class="t">undertone</span></code></div></li>
-          <li><div><b>Then it restores, if you say yes</b>Only after the check has passed, with the official file that matches the firmware the pedal had. It asks before it writes anything.<code><span class="t">undertone rescue</span></code></div></li>
+          <li>
+            <div>
+              <b>It checks first</b>
+              Reads the pedal over USB, saves a complete backup of its flash memory, and writes nothing.
+              <br><code>undertone check</code>
+            </div>
+          </li>
+          <li>
+            <div>
+              <b>Then it restores, only if you confirm</b>
+              After the check passes, flashes the official file matching the firmware the pedal had and asks before writing a byte.
+              <br><code>undertone rescue</code>
+            </div>
+          </li>
         </ol>
-        <p class="small"><a href="install.html#rescueCard">The full steps for a Mac or Windows PC, with the exact commands</a></p>
+        <p class="small"><a href="install.html#rescueCard">See the full macOS and Windows rescue commands</a></p>
       </div>
     </div>
   </div>
@@ -311,15 +1025,24 @@ h2{font-size:clamp(40px,6.4vw,104px);line-height:.88;font-weight:900;font-variat
 
 <section class="dark" id="kit" aria-labelledby="h-kit">
   <div class="wrap">
-    <h2 id="h-kit">Undertone, the kit Gamut is built on</h2>
-    <p class="lede" style="color:var(--soft)">Gamut and PALETTE share one base. Build your own firmware on it, and try it on the pedal on your screen before it goes near the real one.</p>
+    <h2 id="h-kit">Undertone, the kit it is built on</h2>
+    <p class="lede">Gamüt and PALETTE share one open base. Build your own pedal firmware on it and test the screen, controls, and DSP in a browser before flashing real hardware.</p>
     <code class="cmd">node tools/op.mjs sim</code>
     <div class="kit3">
-      <div><h3>The pedal on your screen</h3><p>The simulator runs the firmware's own screen, presets and sound in a browser, with guitar loops to play through it.</p></div>
-      <div><h3>A base to start from</h3><p>Audio, controls, screen, USB and updates are done. Your app brings its engine: <code>firmware/apps/starter</code>, in <a href="https://github.com/VinSpee/undertone/blob/main/docs/ALT-FIRMWARE.md">ALT-FIRMWARE.md</a>.</p></div>
-      <div><h3>The chip, measured</h3><p>The <a href="https://github.com/VinSpee/undertone/blob/main/docs/HARDWARE-HANDBOOK.md">hardware handbook</a> covers the AC791N's CPU, memory, flash, second core and audio.</p></div>
+      <div>
+        <h3>The pedal on your screen</h3>
+        <p>The simulator runs the firmware's real C display, preset store, and audio engine in your browser with bundled guitar loops.</p>
+      </div>
+      <div>
+        <h3>A base to start from</h3>
+        <p>Audio, controls, screen, USB, and safe OTA updates are already wired. Copy <code>firmware/apps/starter</code> and bring your own DSP: <a href="https://github.com/VinSpee/undertone/blob/main/docs/ALT-FIRMWARE.md">ALT-FIRMWARE.md</a>.</p>
+      </div>
+      <div>
+        <h3>The chip, measured</h3>
+        <p>The <a href="https://github.com/VinSpee/undertone/blob/main/docs/HARDWARE-HANDBOOK.md">hardware handbook</a> documents the AC791N's dual cores, RAM, flash layout, and audio path.</p>
+      </div>
     </div>
-    <p class="bt">Bluetooth: the release has none. Bluetooth MIDI exists only in a separate test image, <a href="https://github.com/VinSpee/undertone/blob/main/docs/BLE-TEST.md">BLE-TEST.md</a>, which is not installed from this site.</p>
+    <p class="bt">Bluetooth: the standard release ships without Bluetooth. Bluetooth MIDI exists only in a separate test image documented in <a href="https://github.com/VinSpee/undertone/blob/main/docs/BLE-TEST.md">BLE-TEST.md</a> and is not installed from this site.</p>
   </div>
 </section>
 
@@ -327,32 +1050,42 @@ h2{font-size:clamp(40px,6.4vw,104px);line-height:.88;font-weight:900;font-variat
   <div class="wrap">
     <h2 id="h-questions">Before you install</h2>
     <div class="qa">
-      <div><h3>Can I go back to the official firmware?</h3><p>Yes. Pick the official .fwsc file from Donner or M-VAVE in the installer's step 3. Your browser checks it first.</p></div>
-      <div><h3>Does an update keep my presets?</h3><p>Yes. Each firmware also keeps its own presets while the pedal runs the other one.</p></div>
-      <div><h3>Does the installer work on every BlackBox?</h3><p>Not on one that ever ran M-VAVE V22 or V23. Installing would overwrite the end of that firmware's boot loader and the pedal would not start, so the installer refuses it and writes nothing. One such pedal runs Gamut, installed from a Mac's Terminal with the project's source code.</p></div>
-      <div><h3>Is PALETTE ready for a real pedal?</h3><p>It passes its tests on a simulated pedal and has not run on a real one yet.</p></div>
-      <div><h3>What do I need to build my own firmware?</h3><p>Docker and Node 18 or newer. <code>node tools/op.mjs all</code> builds and tests every firmware in a pinned container.</p></div>
-      <div><h3>Is this made by Donner or M-VAVE?</h3><p>No. Undertone is an independent GPL-3.0 project. You install it at your own risk.</p></div>
+      <div>
+        <h3>Can I go back to the official firmware?</h3>
+        <p>Yes. Pick the official <code>.fwsc</code> file from Donner or M-VAVE in step 3 of the installer. Your browser verifies it before sending a byte.</p>
+      </div>
+      <div>
+        <h3>Does an update keep my presets?</h3>
+        <p>Yes. Updating preserves your 52 preset slots, and each firmware keeps its own presets while the pedal runs the other one.</p>
+      </div>
+      <div>
+        <h3>Does the installer work on every BlackBox?</h3>
+        <p>Not on a unit that ever ran M-VAVE V22 or V23. Installing would overwrite that firmware's bootloader tail, so the browser installer refuses it and writes nothing.</p>
+      </div>
+      <div>
+        <h3>Is PALETTE ready for a real pedal?</h3>
+        <p>PALETTE passes its host and simulator tests, but it has not been verified on physical pedal hardware yet.</p>
+      </div>
+      <div>
+        <h3>What do I need to build my own firmware?</h3>
+        <p>Docker and Node 18 or newer. Running <code>node tools/op.mjs all</code> builds and tests every firmware inside a pinned container.</p>
+      </div>
+      <div>
+        <h3>Is this made by Donner or M-VAVE?</h3>
+        <p>No. Undertone is an independent GPL-3.0 project and is not affiliated with or supported by Donner or M-VAVE. Install at your own risk.</p>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="manifesto" aria-labelledby="h-manifesto">
+<section class="close dark" id="close" aria-labelledby="h-close">
   <div class="wrap">
-    <h2 class="sr" id="h-manifesto">Why Undertone exists</h2>
-    <p class="big">Your pedal. <em>Your firmware.</em></p>
-    <div class="cols">
-      <p>Gamut replaces the firmware of the Donner Pocket X and the M-VAVE BlackBox with one you can read, build and change. The code is GPL-3.0, written from scratch for the pedal's own chip.</p>
-      <p>Changed your mind? The installer puts the official firmware back. A BlackBox that went dark comes back with the rescue kit. Neither company makes Undertone or supports it.</p>
+    <h2 id="h-close">Install takes about two minutes.</h2>
+    <p class="lede">Chrome or Edge, a USB data cable, and your pedal. The installer checks every package checksum before writing a single byte.</p>
+    <div class="row">
+      <a class="btn" href="install.html">Install a firmware</a>
+      <a class="btn btn--ghost" href="https://github.com/VinSpee/undertone">Browse source on GitHub</a>
     </div>
-  </div>
-</section>
-
-<section class="close dark" aria-labelledby="h-close">
-  <div class="wrap">
-    <h2 id="h-close">Install takes about two minutes</h2>
-    <p class="lede">Chrome or Edge, a USB data cable and the pedal. The page checks each package before it sends a byte.</p>
-    <div class="row"><a class="btn" href="install.html">Install a firmware</a></div>
   </div>
 </section>
 </main>
@@ -361,50 +1094,69 @@ h2{font-size:clamp(40px,6.4vw,104px);line-height:.88;font-weight:900;font-variat
   <div>
     <span>Undertone, GPL-3.0. Not affiliated with Donner or M-VAVE.</span>
     <a href="https://github.com/VinSpee/undertone">Source on GitHub</a>
-    <span>The riff: Guitar-TECHS dataset, CC BY 4.0</span>
+    <span>Guitar riff: Guitar-TECHS dataset, CC BY 4.0</span>
+    <a class="foot-url" href="https://undertone.vinspee.me/">undertone.vinspee.me</a>
   </div>
 </footer>
 
 <script>
 (function(){
-  // the RMS of assets/loops/riff.wav in 40 ms windows: one loudness a window, 0 to 1
+  // RMS envelope of assets/loops/riff.wav in 40 ms windows (0..1)
   var ENV=[0.728,0.691,0.637,0.589,0.553,0.26,0.766,0.86,0.775,0.747,0.713,0.65,0.593,0.6,0.52,0.475,0.34,0.035,0.025,0.476,0.803,0.674,0.598,0.561,0.562,0.523,0.484,0.456,0.328,0.132,0.728,0.771,0.696,0.655,0.893,0.821,0.746,0.698,0.618,0.441,0.845,0.973,0.838,0.946,1.0,0.907,0.83,0.771,0.728,0.458,0.402,0.821,0.712,0.668,0.712,0.649,0.607,0.563,0.541,0.519,0.326,0.159,0.848,0.774,0.691,0.643,0.594,0.546,0.511,0.628,0.624,0.552,0.282,0.022,0.043,0.675,0.717,0.562,0.533,0.499,0.487,0.466,0.43,0.41,0.382,0.124,0.73,0.713,0.649,0.605,0.597,0.57,0.523,0.495,0.439,0.159,0.556,0.773,0.696,0.695,0.704,0.649,0.593,0.556,0.521,0.226,0.516,0.836,0.738,0.685];
-  var letters=[].slice.call(document.querySelectorAll('#word span'));
+  var bars=[].slice.call(document.querySelectorAll('#vu b'));
+  var logoPulse=document.getElementById('logoPulse');
   var reduce=matchMedia('(prefers-reduced-motion: reduce)');
   var audio=document.getElementById('riff'),btn=document.getElementById('listen'),raf=0;
-  // the loudness at t seconds, between the windows; each letter hears it 80 ms after the one before, so the riff runs
-  // through the word
-  function level(t,i){
-    var k=t/0.04-i*2; if(k<0) return 0;
+  var playing=false,levels=bars.map(function(){return 0;}),last=0;
+  function sample(t,offset){
+    var k=t/0.04 - offset; if(k<0) return 0;
     var j=Math.floor(k), a=ENV[j%ENV.length], b=ENV[(j+1)%ENV.length];
     return a+(b-a)*(k-j);
   }
-  // a level meter's ballistics: a letter rises at once with a louder note and falls back slowly; when the riff stops
-  // the letters settle back onto the line. A transform only, so nothing around the word moves.
-  var playing=false,lift=letters.map(function(){return 0}),last=0;
   function tick(now){
-    var dt=Math.min((now-last)/1000,0.1),busy=playing;last=now;
-    letters.forEach(function(el,i){
-      var v=playing?Math.max(0,(level(audio.currentTime,i)-0.45)/0.55):0, s=lift[i];   // the quieter notes stay on the line
-      s+=(v-s)*(1-Math.exp(-dt/(v>s?0.03:0.15)));
-      if(s>0.002) busy=true; else s=0;
-      lift[i]=s;
-      el.style.transform=s?'translateY('+(-20*s).toFixed(2)+'%)':'';
+    var dt=Math.min((now-last)/1000,0.1), busy=playing; last=now;
+    var peak=0;
+    bars.forEach(function(bar,i){
+      var v=playing?sample(audio.currentTime,i*0.65):0, s=levels[i];
+      s+=(v-s)*(1-Math.exp(-dt/(v>s?0.03:0.14)));
+      if(s>0.01) busy=true; else s=0;
+      levels[i]=s;
+      if(s>peak) peak=s;
+      bar.style.transform='scaleY('+(0.16+0.84*s).toFixed(3)+')';
     });
+    if(logoPulse){
+      var lift=peak>0.35?(peak-0.35)*8:0;
+      logoPulse.style.transform=lift>0.05?'translateY('+(-lift).toFixed(2)+'px)':'';
+    }
     raf=busy?requestAnimationFrame(tick):0;
   }
-  function meter(on){playing=on;if(!raf&&!reduce.matches){last=performance.now();raf=requestAnimationFrame(tick);}}
+  function meter(on){
+    playing=on;
+    if(!raf&&!reduce.matches){last=performance.now();raf=requestAnimationFrame(tick);}
+  }
   var label=btn.querySelector('span'),note=document.getElementById('riffnote');
-  var idle=reduce.matches?'Play the riff':label.textContent;   // under reduced motion the letters stay still
-  label.textContent=idle;
-  function stopped(){btn.setAttribute('aria-pressed','false');btn.removeAttribute('aria-busy');label.textContent=idle;meter(false);}
+  var idle=label.textContent;
+  function stopped(){
+    btn.setAttribute('aria-pressed','false');
+    btn.removeAttribute('aria-busy');
+    label.textContent=idle;
+    meter(false);
+  }
   btn.addEventListener('click',function(){
     if(!audio.paused){audio.pause();audio.currentTime=0;stopped();return;}
-    // the file loads on the first press: say so while it does, and say it if it cannot play
-    btn.setAttribute('aria-busy','true');label.textContent='Loading the riff…';note.textContent='';
-    audio.play().then(function(){btn.removeAttribute('aria-busy');btn.setAttribute('aria-pressed','true');label.textContent='Stop the riff';
-      meter(true);})
-      .catch(function(err){stopped();if(err&&err.name==='AbortError')return;note.textContent='The riff could not play in this browser.';});
+    btn.setAttribute('aria-busy','true');
+    label.textContent='Loading the riff…';
+    note.textContent='';
+    audio.play().then(function(){
+      btn.removeAttribute('aria-busy');
+      btn.setAttribute('aria-pressed','true');
+      label.textContent='Stop the riff';
+      meter(true);
+    }).catch(function(err){
+      stopped();
+      if(err&&err.name==='AbortError')return;
+      note.textContent='The riff could not play in this browser.';
+    });
   });
   audio.addEventListener('ended',stopped);
 })();
