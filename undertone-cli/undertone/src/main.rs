@@ -14,10 +14,12 @@ use undertone_protocol::exit;
 
 mod commands;
 mod kit;
+mod midi;
 mod run;
 #[cfg(test)]
 mod tests;
 mod tui;
+mod update;
 mod usb;
 
 use commands::{Ctx, InstallFrom, Out};
@@ -30,7 +32,7 @@ struct Cli {
     #[arg(long)]
     version: bool,
     /// the task to go on with after a restart under sudo
-    #[arg(long, hide = true, value_parser = ["rescue", "install", "check"])]
+    #[arg(long, hide = true, value_parser = ["rescue", "install", "check", "update"])]
     start: Option<String>,
     /// the Undertone app's guided screens: connect to this local address, say the token, and take the app's choices
     #[arg(long, hide = true, value_name = "ADDR", requires = "token")]
@@ -76,6 +78,12 @@ enum Command {
     Check {
         #[command(flatten)]
         common: Common,
+    },
+    /// read-only: what the connected pedal runs, over USB MIDI (no password needed)
+    Pedal {
+        /// one line of JSON, as the Undertone app reads it
+        #[arg(long)]
+        json: bool,
     },
     /// print the version
     Version,
@@ -174,13 +182,16 @@ fn main() -> ExitCode {
     let Some(command) = cli.command else {
         return code(tui::main(cli.start.as_deref().unwrap_or("menu")));
     };
+    if let Command::Pedal { json } = command {
+        return code(commands::cmd_pedal(json));
+    }
     let mut out = Out::stdout();
     if !allowed(&mut out) {
         return code(exit::FAILED);
     }
     let (Command::Rescue { common, .. } | Command::Install { common, .. } | Command::Check { common }) = &command
     else {
-        unreachable!("version is answered above")
+        unreachable!("version and pedal are answered above")
     };
     let mut bus = match usb::bus() {
         Ok(bus) => bus,
@@ -220,7 +231,7 @@ fn main() -> ExitCode {
             commands::cmd_install(&mut ctx, from)
         }
         Command::Check { .. } => commands::cmd_check(&mut ctx),
-        Command::Version => exit::DONE,
+        Command::Version | Command::Pedal { .. } => exit::DONE,
     })
 }
 

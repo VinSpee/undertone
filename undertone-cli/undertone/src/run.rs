@@ -62,6 +62,18 @@ pub struct Outcome {
 }
 
 impl Outcome {
+    /// An outcome with nothing but a code and a closing line.
+    pub fn message(code: i32, text: &str) -> Outcome {
+        Outcome {
+            code,
+            text: text.into(),
+            report: None,
+            flash: None,
+            backup: None,
+            from_recovery: false,
+        }
+    }
+
     pub fn failed(e: &Error) -> Outcome {
         let text = match e {
             Error::Transfer(m) | Error::Gone(m) => {

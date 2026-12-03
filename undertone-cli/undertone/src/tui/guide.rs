@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use undertone_protocol::install::{CUSTOM, Layout, Source};
+use undertone_protocol::ota::{Go, Midi};
 use undertone_protocol::reading::read_pedal;
 use undertone_protocol::{Bus, Clock, Confirmed, Error, Msc, RecoveryDevice};
 
@@ -15,6 +16,7 @@ use super::look::Screen;
 use crate::commands::{ends_on, path_file};
 use crate::kit::{self, GUIDE};
 use crate::run::{Env, Job, Kind, Outcome, run};
+use crate::update::{self, Looked};
 
 /// The states a restart under sudo starts at, for each task.
 pub fn restart_state(task: &str) -> Option<State> {
@@ -22,6 +24,7 @@ pub fn restart_state(task: &str) -> Option<State> {
         "rescue" => Some(State::RescueCheck),
         "install" => Some(State::Install),
         "check" => Some(State::CheckWork),
+        "update" => Some(State::Update),
         _ => None,
     }
 }
@@ -46,6 +49,10 @@ pub enum State {
     InstallWrite,
     Check,
     CheckWork,
+    Update,
+    UpdateLook,
+    UpdateReady,
+    UpdateWrite,
     GuideThenMenu,
 }
 
@@ -136,6 +143,15 @@ pub struct World {
     pub gamut: AppFn,
     pub open_url: Box<dyn FnMut(&str)>,
     pub windows: bool,
+    /// Updating Gamut with the pedal running, over USB MIDI; None where the guide does not offer it.
+    pub update: Option<UpdateWorld>,
+}
+
+/// What the update reaches outside the guide: the computer's MIDI ports (made on the thread that uses them) and where
+/// Gamut's packages are.
+pub struct UpdateWorld {
+    pub midi: Arc<dyn Fn() -> Box<dyn Midi> + Send + Sync>,
+    pub site: String,
 }
 
 pub struct Guide<'v> {
@@ -152,6 +168,9 @@ pub struct Guide<'v> {
     outcome: Option<Outcome>,
     need_file: Option<&'static str>,
     confirmed: Option<Confirmed>,
+    /// The dry run of an update over MIDI, and the person's yes to it.
+    looked: Arc<Mutex<Option<Looked>>>,
+    go: Option<Go>,
     /// A write is under way: the screens end with the resume note if they end now.
     pub writing: Arc<AtomicBool>,
     partial: bool,
@@ -178,6 +197,7 @@ impl<'v> Guide<'v> {
             "rescue" => Some("rescue"),
             "install" => Some("install"),
             "check" => Some("check"),
+            "update" => Some("update"),
             _ => None,
         };
         Guide {
@@ -192,6 +212,8 @@ impl<'v> Guide<'v> {
             outcome: None,
             need_file: None,
             confirmed: None,
+            looked: Arc::new(Mutex::new(None)),
+            go: None,
             writing: Arc::new(AtomicBool::new(false)),
             partial: false,
             w,
@@ -230,6 +252,10 @@ impl<'v> Guide<'v> {
             State::InstallWrite => self.install_write(),
             State::Check => self.check(),
             State::CheckWork => self.check_work(),
+            State::Update => self.update(),
+            State::UpdateLook => self.update_look(),
+            State::UpdateReady => self.update_ready(),
+            State::UpdateWrite => self.update_write(),
             State::GuideThenMenu => {
                 (self.w.open_url)(GUIDE);
                 Some(State::Menu)
@@ -330,20 +356,155 @@ impl<'v> Guide<'v> {
 
     // -- the states
     fn menu(&mut self) -> Option<State> {
-        let screen = Screen::new("how can undertone help?", &["Have your pedal and its USB cable ready."]).choices(&[
+        let mut choices = vec![
             ("rescue", "fix a pedal that will not start"),
             ("install", "put gamut on my pedal"),
             ("check", "check my pedal"),
-        ]);
+        ];
+        if self.w.update.is_some() {
+            choices.push(("update", "update gamut on my running pedal"));
+        }
+        let screen =
+            Screen::new("how can undertone help?", &["Have your pedal and its USB cable ready."]).choices(&choices);
         self.choose(
             screen,
             &[
                 ("rescue", Some(State::Rescue)),
                 ("install", Some(State::Install)),
                 ("check", Some(State::Check)),
+                ("update", Some(State::Update)),
                 ("back", None),
             ],
         )
+    }
+
+    // -- updating over USB MIDI: no password, the pedal running
+    fn update(&mut self) -> Option<State> {
+        self.kind = Some("update");
+        let screen = Screen::new(
+            "update gamut",
+            &[
+                "Keep your pedal on and plugged in with its USB cable.",
+                "First undertone only looks.",
+                "Nothing changes until you say yes.",
+            ],
+        )
+        .choices(&[("look", "look at my pedal"), ("back", "back")]);
+        self.choose(
+            screen,
+            &[("look", Some(State::UpdateLook)), ("back", Some(State::Menu))],
+        )
+    }
+
+    /// One run of an update tool behind a screen: its lines go to the log, and the screens end with the resume note if
+    /// they end during a write.
+    fn update_work(&mut self, screen: Screen, writes: bool, job: WorkFn) -> Outcome {
+        self.writing.store(writes, Ordering::SeqCst);
+        self.view.resume_note(vec![
+            "Your pedal was being updated and may not start yet.".into(),
+            "Plug it in and start undertone again, then choose update gamut. It continues where it stopped.".into(),
+        ]);
+        let hint = vec![
+            "Still looking. Plug straight in, no hub, and switch it on.".into(),
+            "Close any other program that uses the pedal's USB MIDI.".into(),
+        ];
+        let o = self.view.work(&screen, job, &mut self.log, writes, &hint);
+        self.writing.store(false, Ordering::SeqCst);
+        self.log.write(&o.text);
+        o
+    }
+
+    fn update_look(&mut self) -> Option<State> {
+        let Some(world) = &self.w.update else {
+            return Some(State::Menu);
+        };
+        let (midi, site) = (world.midi.clone(), world.site.clone());
+        let slot = self.looked.clone();
+        *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        self.go = None;
+        let job: WorkFn = Box::new(move |say, _stop| {
+            let mut midi = midi();
+            match update::look(midi.as_mut(), &site, &mut |m| say(m)) {
+                Ok(l) => {
+                    let text = format!("looked at the pedal: {}", l.package);
+                    *slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(l);
+                    Outcome::message(0, &text)
+                }
+                Err(e) => Outcome::message(1, &format!("ERROR: {e}")),
+            }
+        });
+        let screen = Screen::new("looking at your pedal", &["Nothing is sent but questions."]);
+        let o = self.update_work(screen, false, job);
+        if o.code == 130 {
+            return stopped(&o, State::Update);
+        }
+        if o.code != 0 {
+            return self.failed(o, State::UpdateLook);
+        }
+        Some(State::UpdateReady)
+    }
+
+    fn update_ready(&mut self) -> Option<State> {
+        let looked = self
+            .looked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()?;
+        let mut lines = update::findings(&looked);
+        if looked.dry.clear() {
+            lines.extend(update::wrap("This replaces the software on your pedal. Continue?", 58));
+            let screen = Screen::new(
+                "replace the software?",
+                &lines.iter().map(String::as_str).collect::<Vec<_>>(),
+            )
+            .choices(&[("no", "no, stop here"), ("yes", "yes, replace it")]);
+            let key = self.view.ask(&screen);
+            if key == "yes" {
+                self.go = update::go(&looked, &key);
+                return Some(State::UpdateWrite);
+            }
+            return if key == "quit" { None } else { Some(State::NotNow) };
+        }
+        let screen = Screen::new(
+            "nothing was changed",
+            &lines.iter().map(String::as_str).collect::<Vec<_>>(),
+        )
+        .choices(&[("done", "done")])
+        .problem();
+        self.choose(screen, &[("done", None), ("back", Some(State::Update))])
+    }
+
+    fn update_write(&mut self) -> Option<State> {
+        let looked = self
+            .looked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()?;
+        let (Some(go), Some(world)) = (self.go.take(), &self.w.update) else {
+            return Some(State::UpdateReady);
+        };
+        let midi = world.midi.clone();
+        let job: WorkFn = Box::new(move |say, _stop| {
+            let mut midi = midi();
+            match update::write(midi.as_mut(), &looked, &go, &mut |m| say(m)) {
+                Ok(text) => Outcome::message(0, &text),
+                Err(e) => Outcome::message(1, &format!("ERROR: {e}")),
+            }
+        });
+        let screen = Screen::new(
+            "updating your pedal",
+            &["Leave the cable alone and the pedal on until undertone finishes."],
+        );
+        let o = self.update_work(screen, true, job);
+        if o.code != 0 {
+            self.partial = true;
+            return self.failed(o, State::UpdateLook);
+        }
+        self.result.lines = vec!["Your pedal is updated. Everything put on it was checked.".into()];
+        self.end(Screen::new(
+            "your pedal is updated",
+            &["Your pedal has restarted on the new Gamut."],
+        ))
     }
 
     fn need_admin(&mut self) -> Option<State> {

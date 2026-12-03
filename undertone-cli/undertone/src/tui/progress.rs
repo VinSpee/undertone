@@ -110,7 +110,9 @@ impl Progress {
             && let Some((total, _)) = rest.strip_prefix('/').and_then(number)
         {
             (self.phase, self.done, self.total) = (Phase::Writing, done, total);
-        } else if line.starts_with("run-app sent") {
+        } else if line.starts_with("update checking") {
+            self.phase = Phase::Checking;
+        } else if line.starts_with("update loader") || line.starts_with("run-app sent") {
             self.phase = Phase::Restarting;
         }
     }

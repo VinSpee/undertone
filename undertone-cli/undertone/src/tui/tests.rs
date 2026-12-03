@@ -537,6 +537,7 @@ pub(super) fn bed(name: &str, flow: &Flow) -> Bed {
         },
         open_url: Box::new(move |url| opened_in.borrow_mut().push(url.to_string())),
         windows: flow.windows,
+        update: None,
     };
     Bed {
         world: w,
@@ -1027,4 +1028,164 @@ fn a_kit_without_gamut_still_takes_a_file_of_my_own() {
     let which = screen(&got, "which file?");
     assert_eq!(which["lines"][1], "Only the first five files in the folder are shown.");
     assert_eq!(which["choices"].as_array().unwrap().len(), 6);
+}
+
+mod update_flow {
+    use std::collections::VecDeque;
+
+    use undertone_protocol::ota::{Link, Midi, PortInfo};
+
+    use super::*;
+    use crate::tui::guide::UpdateWorld;
+
+    /// The identity a Gamut 923 answers (docs/pxota.js's recorded packet), and the two questions a dry run asks.
+    const GAMUT_923: &str = "f000324500000000286f462d2b460e562f39644c0100000000000000000000000000000000000000f7";
+    const HS_QUERY: [u8; 10] = [0xF0, 0x00, 0x32, 0x45, 0x00, 0x00, 0x00, 0x40, 0x7F, 0xF7];
+    const INFO_QUERY: [u8; 6] = [0xF0, 0x7D, 0x4F, 0x50, 0x01, 0xF7];
+    const PACKAGE: &[u8] = include_bytes!("../../../protocol/tests/fixtures/midi/PocketX_942.fwsc");
+
+    type Sent = Arc<Mutex<Vec<Vec<u8>>>>;
+
+    /// A pedal that is there (or not) and answers the identity question, keeping every message sent to it.
+    struct Fake {
+        present: bool,
+        sent: Sent,
+        clock: u64,
+    }
+
+    struct Wire {
+        sent: Sent,
+        queue: VecDeque<Vec<u8>>,
+    }
+
+    impl Link for Wire {
+        fn send(&mut self, bytes: &[u8]) -> bool {
+            self.sent.lock().unwrap().push(bytes.to_vec());
+            if bytes == HS_QUERY {
+                let packet = (0..GAMUT_923.len())
+                    .step_by(2)
+                    .map(|i| u8::from_str_radix(&GAMUT_923[i..i + 2], 16).unwrap());
+                self.queue.push_back(packet.collect());
+            }
+            true
+        }
+        fn drain(&mut self) {
+            self.queue.clear();
+        }
+        fn read(&mut self, _: u64) -> Option<Vec<u8>> {
+            self.queue.pop_front()
+        }
+        fn lost(&self) -> bool {
+            false
+        }
+    }
+
+    impl Midi for Fake {
+        fn inputs(&mut self) -> Vec<PortInfo> {
+            if self.present {
+                vec![PortInfo {
+                    name: "OpenPocket".into(),
+                    id: 1,
+                    connected: true,
+                }]
+            } else {
+                vec![]
+            }
+        }
+        fn outputs(&mut self) -> Vec<PortInfo> {
+            self.inputs()
+        }
+        fn open(&mut self, _: &PortInfo, _: &PortInfo) -> std::result::Result<Box<dyn Link>, ()> {
+            Ok(Box::new(Wire {
+                sent: self.sent.clone(),
+                queue: VecDeque::new(),
+            }))
+        }
+        fn now(&self) -> u64 {
+            self.clock
+        }
+        fn sleep(&mut self, ms: u64) {
+            self.clock += ms;
+        }
+    }
+
+    /// The site's folder for the packages, as `node tools/op.mjs package` lays it out: the manifest and the package.
+    fn site(name: &str) -> String {
+        let dir = std::env::temp_dir().join(format!("undertone-site-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("PocketX_942.fwsc"), PACKAGE).unwrap();
+        let manifest = json!({"version": 42, "packages": [{
+            "file": "PocketX_942.fwsc", "model": "PocketX", "product": "PocketX_942", "size": PACKAGE.len(),
+            "sha256": undertone_protocol::pkg::sha256_hex(PACKAGE),
+        }]});
+        std::fs::write(dir.join("manifest.json"), manifest.to_string()).unwrap();
+        dir.display().to_string()
+    }
+
+    fn walk(name: &str, present: bool, keys: &[&str]) -> (Vec<Value>, Sent, crate::tui::guide::Result) {
+        let flow = flow(dark(), &[], &[]);
+        let mut w = bed(name, &flow).world;
+        let sent: Sent = Arc::default();
+        let (shared, site) = (sent.clone(), site(name));
+        w.update = Some(UpdateWorld {
+            midi: Arc::new(move || {
+                Box::new(Fake {
+                    present,
+                    sent: shared.clone(),
+                    clock: 0,
+                })
+            }),
+            site: site.clone(),
+        });
+        let seen = Rc::new(RefCell::new(vec![]));
+        let mut view = Recording {
+            keys: keys.iter().map(|k| k.to_string()).collect(),
+            seen: seen.clone(),
+        };
+        let result = Guide::new(&mut view, w, "menu", Log::new(None)).go();
+        let _ = std::fs::remove_dir_all(site);
+        let seen = seen.borrow().clone();
+        (seen, sent, result)
+    }
+
+    fn titles(seen: &[Value]) -> Vec<String> {
+        seen.iter()
+            .map(|s| {
+                s.get("ask").or(s.get("work")).unwrap()["title"]
+                    .as_str()
+                    .unwrap()
+                    .to_string()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_no_after_the_dry_run_leaves_the_pedal_with_nothing_but_questions() {
+        let (seen, sent, result) = walk("update-no", true, &["update", "look", "no", "done"]);
+        assert_eq!(
+            titles(&seen),
+            [
+                "how can undertone help?",
+                "update gamut",
+                "looking at your pedal",
+                "replace the software?",
+                "nothing was changed"
+            ]
+        );
+        assert!(
+            sent.lock().unwrap().iter().all(|m| m == &HS_QUERY || m == &INFO_QUERY),
+            "only questions were sent"
+        );
+        assert_eq!(result.code, 0);
+    }
+
+    #[test]
+    fn no_pedal_found_is_said_in_words_and_nothing_is_sent() {
+        let (seen, sent, result) = walk("update-none", false, &["update", "look", "done"]);
+        assert_eq!(titles(&seen).last().unwrap(), "something went wrong");
+        assert!(sent.lock().unwrap().is_empty());
+        assert_eq!(result.code, 1);
+        assert!(result.lines[0].contains("no pedal found"), "{:?}", result.lines);
+    }
 }

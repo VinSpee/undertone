@@ -39,6 +39,9 @@ Few dependencies, each pinned with `=` in `Cargo.toml` and locked in `Cargo.lock
   full-screen view reads Ctrl-C as a key, so it needs none.
 - **Arguments: `clap`** with only the derive, help, usage and error-context features. The commands and options are
   those of `tools/undertone.py`.
+- **USB MIDI on macOS and Windows: `midir`** (CoreMIDI and WinMM), for the update with the pedal running
+  ([Updating over USB MIDI](#updating-over-usb-midi)). Linux has no MIDI here yet: its ALSA library is a system
+  dependency, and this program carries none.
 - **SHA-256: `sha2`** (stage 2), for the loader pin, the Gamut release pin and the source digest of a confirmation.
   CRC-32 (zlib's) and JieLi's CRC-16 are a few lines each and are written out, as in `tools/pocketx_fw.py`.
 
@@ -186,6 +189,41 @@ workflow's `app` job puts each in the release. The installer's Rescue card offer
 `app/offered.txt` names it, which the owner does after trying the app on a pedal on that system; none is offered yet.
 Windows runs the guide's Windows route, which still refuses an install (below). Nothing here has run on a real pedal.
 
+## Updating over USB MIDI
+
+A pedal that runs (Gamut, or M-VAVE's firmware) can be updated without its USB boot state and without a password: the
+pedal is a USB MIDI device, and docs/pxota.js (the installer page's update) already speaks to it. `protocol/src/ota.rs`
+is that file in Rust, and `protocol/src/pkg.rs` is docs/pxpkg.js (package identity, the image the pedal reads, the checks
+of an official package and of Gamut's own against its manifest). Like the rest of the protocol crate they have no
+system code: the computer's ports and clock come in through the `Midi` and `Link` traits, and `undertone/src/midi.rs` is
+the one place that knows `midir`.
+
+- **The JavaScript is the specification.** `protocol/tests/fixtures/record_midi.mjs` runs `docs/pxota.js` and
+  `docs/pxpkg.js` unchanged and writes `midi.json`: 77 answers of the pure functions and 42 sessions. A session is a
+  whole operation (a status look, an update, a rescue that waits for a restarting pedal, a resume, the way back, a dry run)
+  against the simulated pedal of `tests/devsim.c`, which runs the firmware's own update code and loader, or against a
+  scripted pedal for the refusals the simulator cannot make. Each session records the ports as listed, every message
+  sent (a long one as its SHA-256 prefix), every message that came back and the clock. `protocol/tests/midi.rs` plays
+  each recording against the Rust `Updater` on a fake clock and requires the same messages in the same order, the same
+  steps and the same ending, word for word. CI records again and fails when the JavaScript changed.
+- **Dry run first, and a `Go`.** `Updater::dry_run` sends the identity and product questions only. Every function that
+  can write takes a `Go`, which `Go::new` makes only from a clear dry run of that package on that pedal and the answer
+  "yes"; it carries the SHA-256 of the image the dry run checked, and another image is refused before a byte is sent.
+  A model mismatch and a flash head the update loader cannot write behind are never lifted. A newer official firmware
+  than this code knows is lifted only by the person's confirmation.
+- **Which package.** The program takes the package for the pedal's model from the site's `manifest.json` (UNDERTONE_SITE
+  names another folder or address, for a build under test), downloads it with the computer's `curl`, and checks size,
+  SHA-256, identity (`Model_9NN`) and the UFW structure before it sends anything.
+- **In the screens.** The menu of the app offers "update gamut on my running pedal" (the terminal menu is unchanged: its
+  frames are compared with Python's), and `undertone --serve ... --start update` opens on it. It looks, shows what the
+  pedal runs and what the update is, asks "replace the software?", and only a yes starts the write. The status bar of
+  the window reads `undertone pedal --json` (read-only, no password): gamut, official, loader, boot or none.
+- **Tested against the simulated pedal.** `protocol/tests/devsim.rs` (CI builds devsim and the fixtures, then runs it with
+  `--ignored`) updates a stock Pocket X to Gamut through the real Rust `Updater` and checks that the pedal comes back as
+  Gamut and that its user data survives. Nothing here has run on a real pedal.
+- **Not yet:** an update that stopped halfway (the pedal waits in its update loader) is told and left to the installer
+  page, and Windows and Linux are later stages.
+
 ## Builds
 
 | Target | Built on | Tests run | Notes |
@@ -292,6 +330,11 @@ unit and the symbols stripped.
   send the same transfers and leave the same flash (`commands.json`, from the same script). The Python goldens
   describe the macOS and Linux route, so the tests set `Ctx.windows` to false and every runner takes that route; the
   Windows route (no install, the "click Cancel" hint, a wait on the boot state only) has no test yet.
+- **The update over MIDI.** `protocol/tests/midi.rs` and `protocol/tests/devsim.rs` ([Updating over USB
+  MIDI](#updating-over-usb-midi)), and `protocol/tests/consent.rs`: a seeded property test (400 cases of pedal identity,
+  package, answer and newer-firmware confirmation) that a dry run and its answer send only the two questions, that a
+  `Go` exists only for a "yes" to a clear dry run, and that a `Go` refuses every image but the one checked, with nothing
+  sent. `undertone/src/tui/tests.rs` walks the guide through a look, a "no" and a missing pedal with a stand-in pedal.
 - **The app's link.** `undertone/src/tui/serve_tests.rs` runs the guide on a thread against the simulated pedal and plays
   the window on a real local connection: a rescue from the menu to the written pedal, the restart for the password, the
   start after it, a loopback-only address, and a seeded property test (80 runs, random choices, keys no screen offered,

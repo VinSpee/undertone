@@ -13,6 +13,8 @@ pub mod bot;
 pub mod crc;
 pub mod fw;
 pub mod install;
+pub mod ota;
+pub mod pkg;
 pub mod reading;
 pub mod recovery;
 #[cfg(any(test, feature = "sim"))]

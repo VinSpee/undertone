@@ -25,6 +25,11 @@ chrono = { version = "=0.4.45", default-features = false, features = ["clock"] }
 [target.'cfg(not(windows))'.dependencies]
 rusb = { version = "=0.9.4", features = ["vendored"] }
 
+# USB MIDI, for updating Gamut with the pedal running (src/midi.rs): CoreMIDI on macOS, WinMM on Windows. Linux would need
+# libasound, so an update from Linux is a later part
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+midir = "=0.11.2"
+
 [features]
 # UNDERTONE_SIM=rescue|install|check runs the guided screens against a simulated pedal (src/tui/sim.rs), for the
 # pseudo-terminal run of the screens; never in a release
