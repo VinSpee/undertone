@@ -438,40 +438,7 @@ h2 {
   font-weight: 600;
 }
 
-/* Section 3: Five measured numbers ledger */
-.nums {
-  list-style: none;
-  margin: 30px 0 0;
-  padding: 0;
-  border-top: 3px solid var(--ink);
-}
-.nums li {
-  display: grid;
-  grid-template-columns: minmax(220px, 3.2fr) minmax(0, 8.8fr);
-  align-items: baseline;
-  gap: 12px 32px;
-  border-bottom: 2px solid var(--ink);
-  padding: 18px 0;
-}
-.nums b {
-  font: 900 clamp(48px, 6.4vw, 88px)/1 var(--disp);
-  letter-spacing: -.03em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.nums b small {
-  font: 700 clamp(22px, 2.8vw, 38px)/1 var(--mono);
-  margin-left: .14em;
-  color: var(--teal);
-}
-.nums span {
-  font-size: clamp(17px, 1.5vw, 21px);
-  line-height: 1.48;
-  max-width: 44ch;
-  color: var(--grey);
-}
-
-/* Section 4: Twelve NAM amps & ESR bars */
+/* Section 3: Twelve NAM amps & ESR bars */
 .amps {
   margin-top: 34px;
   display: grid;
@@ -754,10 +721,6 @@ h2 {
     max-width: 420px;
     max-height: 460px;
   }
-  .nums li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
   .amps,
   .kit3,
   .qa {
@@ -840,29 +803,28 @@ h2 {
       </div>
 
       <h1 id="h-top">Your pedal. <em>Your firmware.</em></h1>
-      <p class="hero__sub">Open-source GPL-3.0 firmware for the Donner Pocket X and M-VAVE BlackBox. Run neural amp models, custom cabinet IRs, USB audio, and stereo effects — flashed from Chrome or Edge in about two minutes.</p>
+      <p class="hero__sub">Open firmware for the Donner Pocket X and M-VAVE BlackBox. Neural amp models, custom cabinet IRs, stereo effects, USB audio, and a live browser editor — installed straight from Chrome or Edge.</p>
 
       <div class="hero__actions">
-        <a class="btn btn--ink" href="install.html">Install Gamüt</a>
+        <a class="btn btn--ink" href="install.html">Install firmware</a>
         <a class="btn btn--ghost" href="editor.html">Open the editor</a>
       </div>
 
       <div class="riff-bar">
         <button class="listen" type="button" id="listen" aria-pressed="false">
           <i aria-hidden="true"></i>
-          <span>Play the guitar riff</span>
+          <span>Play the riff</span>
         </button>
         <div class="vu" id="vu" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
       </div>
       <p class="riffnote" id="riffnote" role="status"></p>
       <audio id="riff" preload="none"><source src="assets/audio/riff.m4a" type="audio/mp4"></audio>
 
-      <ul class="hero__specs" aria-label="Key hardware numbers">
-        <li>12 NAM AMPS</li>
-        <li>16 USER SLOTS</li>
-        <li>8 IR SLOTS</li>
-        <li>2.9 ms BLOCK</li>
-        <li>−23 LUFS</li>
+      <ul class="hero__specs" aria-label="Supported hardware and highlights">
+        <li>POCKET X &amp; BLACKBOX</li>
+        <li>GAMÜT &amp; PALETTE</li>
+        <li>BROWSER EDITOR</li>
+        <li>GPL-3.0</li>
       </ul>
     </div>
 
@@ -879,7 +841,7 @@ h2 {
     <div class="half__head">
       <div>
         <h2 id="h-gamut"><img class="fw-logo fw-logo--gamut" src="assets/img/gamut-logo-color.svg" width="796" height="172" alt="Gamüt"></h2>
-        <p class="half__role">Open guitar multi-effects firmware</p>
+        <p class="half__role">Guitar multi-effects &amp; amp modeling</p>
       </div>
       <div class="pedal" aria-hidden="true">
         <img src="assets/img/gamut-play.png" width="480" height="480" alt="" loading="lazy" decoding="async">
@@ -887,8 +849,8 @@ h2 {
         <div class="pedal__fs"><i></i><i></i></div>
       </div>
     </div>
-    <p class="half__desc">Neural amp models, custom cabinet IRs, four classic drives, and a reorderable 12-block chain, with a live browser preset editor and the pedal as a class-compliant USB sound card.</p>
-    <p class="half__aside">Gamüt (Gamut 1.0) is the new name of the OpenPocket firmware. Each firmware keeps its own saved presets when you switch.</p>
+    <p class="half__desc">Twelve neural amp models, custom cabinet IRs, four classic drives, and a reorderable 12-block chain — plus a live browser preset editor and class-compliant USB audio.</p>
+    <p class="half__aside">Formerly OpenPocket. Switching between Gamüt and PALETTE leaves each firmware's saved presets intact.</p>
     <ul class="fw-specs">
       <li>12 NAM AMPS</li>
       <li>16 USER SLOTS</li>
@@ -898,7 +860,7 @@ h2 {
     </ul>
     <div class="row">
       <a class="btn btn--ink" href="install.html">Install Gamüt</a>
-      <a class="btn btn--ghost" href="editor.html">Launch editor</a>
+      <a class="btn btn--ghost" href="editor.html">Open editor</a>
     </div>
   </article>
 
@@ -910,8 +872,8 @@ h2 {
       </div>
       <img class="screen" src="assets/img/pal-01-home.png" width="480" height="480" alt="PALETTE's home screen showing the Clean Room preset with its four modules" loading="lazy">
     </div>
-    <p class="half__desc">Twenty stereo effects arranged in any order across four modular slots, built on Undertone's shared base firmware with tap tempo and MIDI clock sync.</p>
-    <p class="half__notice">Status: PALETTE has passed its tests on a simulated pedal only and has not run on a real pedal yet.</p>
+    <p class="half__desc">Twenty stereo effects across four reorderable modules — Character, Movement, Diffusion, and Texture — with tap tempo and MIDI clock sync.</p>
+    <p class="half__notice">Early build: PALETTE passes its simulator tests, but has not yet been verified on physical pedal hardware.</p>
     <ul class="fw-specs">
       <li>4 MODULES</li>
       <li>20 STEREO FX</li>
@@ -920,28 +882,34 @@ h2 {
     </ul>
     <div class="row">
       <a class="btn btn--bone" href="install.html">Install PALETTE</a>
-      <a href="palette-guide.html">Read the PALETTE guide</a>
+      <a href="palette-guide.html">PALETTE guide</a>
     </div>
   </article>
 </section>
 
-<section id="numbers" aria-labelledby="h-numbers">
-  <div class="wrap">
-    <h2 id="h-numbers">Gamüt in five numbers</h2>
-    <ul class="nums">
-      <li><b>12</b><span>neural amp models trained specifically for the pedal's dual-core AC791N chip</span></li>
-      <li><b>16</b><span>slots for your own NAM captures from TONE3000 or anywhere else, plus 8 slots for cabinet IRs</span></li>
-      <li><b>52</b><span>preset slots you can overwrite and keep intact across firmware updates</span></li>
-      <li><b>2.9<small>ms</small></b><span>one block of audio: 128 samples running at 44.1 kHz</span></li>
-      <li><b>−23<small>LUFS</small></b><span>calibrated loudness for every preset, measured on real guitar so switching stays level</span></li>
-    </ul>
+<section id="editor" aria-labelledby="h-editor">
+  <div class="wrap split">
+    <div>
+      <h2 id="h-editor">Edit everything from your browser</h2>
+      <p class="lede">Plug in over USB with Chrome or Edge. No drivers, no desktop app, and nothing to install.</p>
+      <ul class="does">
+        <li><b>Presets</b><span>Search, load, rename, copy, reorder, and back up all 52 slots.</span></li>
+        <li><b>Sound</b><span>Reorder and dial in every block, A/B against the saved preset, and watch live DSP load.</span></li>
+        <li><b>Models</b><span>Load up to 16 NAM captures and 8 cabinet IRs from local files or directly from TONE3000.</span></li>
+        <li><b>MIDI</b><span>Inspect the CC map and MIDI-learn controls from external footswitches and controllers.</span></li>
+      </ul>
+      <div class="row"><a class="btn btn--ink" href="editor.html">Open the editor</a></div>
+    </div>
+    <figure class="shot">
+      <img src="assets/img/editor-sound.webp" srcset="assets/img/editor-sound-800.webp 800w, assets/img/editor-sound.webp 1760w" sizes="(max-width: 980px) 100vw, 56vw" width="1760" height="1100" alt="The browser editor's Sound view showing preset 01 super clean, the signal chain blocks, and the NAM amp settings" loading="lazy">
+    </figure>
   </div>
 </section>
 
 <section class="dark" id="amps" aria-labelledby="h-amps">
   <div class="wrap">
-    <h2 id="h-amps">Twelve amps, trained to match real captures</h2>
-    <p class="lede">Each model is a compact neural network trained to match a community capture of a real amplifier. The bar shows its ESR on 20 seconds of unseen guitar: shorter is closer, and left of the Electric Lime mark at 0.05 the model and capture are hard to tell apart.</p>
+    <h2 id="h-amps">Twelve built-in amps</h2>
+    <p class="lede">Each model is a compact neural network trained on a real amplifier capture. Bars show error-to-signal ratio (ESR) on unseen guitar — shorter is closer, and below the lime mark at 0.05 the model and capture are hard to tell apart.</p>
     <div class="amps">
       <div class="amp"><b>Fender Twin Reverb</b><span>Normal, bright · Capture by Tim R</span><span class="esr"><i aria-hidden="true" style="--e:5%"></i>ESR 0.006</span></div>
       <div class="amp"><b>Vox AC15 Top Boost</b><span>Capture by Phillipe P</span><span class="esr"><i aria-hidden="true" style="--e:36%"></i>ESR 0.045</span></div>
@@ -956,7 +924,7 @@ h2 {
       <div class="amp"><b>Peavey 5150</b><span>Block letter, boosted · Capture by Helga B</span><span class="esr"><i aria-hidden="true" style="--e:52%"></i>ESR 0.064</span></div>
       <div class="amp"><b>Peavey 6505+</b><span>Red channel, MXR drive · Capture by Helga B</span><span class="esr"><i aria-hidden="true" style="--e:100%"></i>ESR 0.124</span></div>
     </div>
-    <p class="amps-note">High-gain captures are harder for a small network, so their ESR is higher. The amp models contain no cabinet: the CAB block plays a cabinet IR you load. Add your own captures to any of the 16 user slots from the editor. Full list and training details: <a href="https://github.com/VinSpee/undertone/blob/main/docs/NAM.md">NAM.md</a>. Product names belong to their owners and describe the sound only.</p>
+    <p class="amps-note">High-gain amps are harder for a small network, so their ESR runs higher. Models are amp-only — pair them with any cabinet IR in the CAB block, or load your own captures into the 16 user slots from the editor. Training details in <a href="https://github.com/VinSpee/undertone/blob/main/docs/NAM.md">NAM.md</a>. Brand names belong to their owners and describe the sound only.</p>
     <div class="drives">
       <h3>Four drives</h3>
       <span>TS9</span>
@@ -967,52 +935,33 @@ h2 {
   </div>
 </section>
 
-<section id="editor" aria-labelledby="h-editor">
-  <div class="wrap split">
-    <div>
-      <h2 id="h-editor">The editor, right in your browser</h2>
-      <p class="lede">Plug the pedal in over USB and edit everything it holds from Chrome or Edge. No drivers and nothing to install.</p>
-      <ul class="does">
-        <li><b>Presets</b><span>Search, load, rename, copy, reorder, and back up all 52 slots.</span></li>
-        <li><b>Sound</b><span>Adjust every block in the chain, Compare with the saved preset, and watch live DSP load.</span></li>
-        <li><b>Models</b><span>Fill the 16 NAM slots and 8 cabinet IR slots from local files or the TONE3000 catalogue.</span></li>
-        <li><b>MIDI</b><span>Inspect the pedal's Control Change map and learn controls directly from external gear.</span></li>
-      </ul>
-      <div class="row"><a class="btn btn--ink" href="editor.html">Open the editor</a></div>
-    </div>
-    <figure class="shot">
-      <img src="assets/img/editor-sound.webp" srcset="assets/img/editor-sound-800.webp 800w, assets/img/editor-sound.webp 1760w" sizes="(max-width: 980px) 100vw, 56vw" width="1760" height="1100" alt="The browser editor's Sound view showing preset 01 super clean, the signal chain blocks, and the NAM amp settings" loading="lazy">
-    </figure>
-  </div>
-</section>
-
 <section class="lime on-lime" id="rescue" aria-labelledby="h-rescue">
   <div class="wrap">
-    <h2 id="h-rescue">Rescue kit for a pedal that will not start</h2>
+    <h2 id="h-rescue">Rescue a pedal that won't start</h2>
     <div class="rescue__grid">
       <div>
-        <p class="lede" style="margin-top:0">A BlackBox with a black screen returns to M-VAVE's official firmware over USB from a Mac or Windows PC, with no extra hardware.</p>
-        <p class="small">A pedal that restarts in a loop or stays in update mode needs only the browser installer's rescue section.</p>
-        <p class="note-box">The browser installer cannot put Gamüt on a BlackBox that ever ran M-VAVE V22 or V23. One such pedal runs Gamüt, installed from a Mac's Terminal using the project source (<a href="https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md#gamut-on-a-blackbox-with-v22-or-v23">steps</a>). The rescue tool has been verified on a real pedal from macOS; the unified <code>undertone</code> command and Windows rescue path have not been tested on physical hardware yet.</p>
+        <p class="lede" style="margin-top:0">If a BlackBox boots to a black screen, the USB rescue kit restores M-VAVE's official firmware from macOS or Windows with no extra hardware.</p>
+        <p class="small">If the pedal boot-loops or stays stuck in update mode, use the browser installer's Rescue section instead.</p>
+        <p class="note-box">BlackBox units that ever ran M-VAVE V22 or V23 cannot be flashed from the browser installer; use the macOS Terminal workflow instead (<a href="https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md#gamut-on-a-blackbox-with-v22-or-v23">steps</a>). The underlying rescue tool is verified on physical hardware on macOS; the unified <code>undertone</code> CLI and Windows path have not been tested on a physical pedal yet.</p>
         <div class="row">
           <a class="btn btn--ink" href="install.html#rescueCard">Get the rescue kit</a>
           <a class="btn btn--ghost" href="https://github.com/VinSpee/undertone/blob/main/docs/RESCUE.md">Read the rescue guide</a>
         </div>
       </div>
       <div>
-        <h3 class="steps-h">What the rescue does</h3>
+        <h3 class="steps-h">How rescue works</h3>
         <ol class="steps">
           <li>
             <div>
-              <b>It checks first</b>
-              Reads the pedal over USB, saves a complete backup of its flash memory, and writes nothing.
+              <b>Verify and back up first</b>
+              Reads the pedal over USB, saves a full flash backup, and writes nothing.
               <br><code>undertone check</code>
             </div>
           </li>
           <li>
             <div>
-              <b>Then it restores, only if you confirm</b>
-              After the check passes, flashes the official file matching the firmware the pedal had and asks before writing a byte.
+              <b>Restore only after confirmation</b>
+              Matches the pedal against the right official firmware file and prompts before writing a single byte.
               <br><code>undertone rescue</code>
             </div>
           </li>
@@ -1025,24 +974,24 @@ h2 {
 
 <section class="dark" id="kit" aria-labelledby="h-kit">
   <div class="wrap">
-    <h2 id="h-kit">Undertone, the kit it is built on</h2>
-    <p class="lede">Gamüt and PALETTE share one open base. Build your own pedal firmware on it and test the screen, controls, and DSP in a browser before flashing real hardware.</p>
+    <h2 id="h-kit">Build your own firmware on Undertone</h2>
+    <p class="lede">Gamüt and PALETTE share the same open firmware base. Fork the starter app and test your screen, controls, and DSP in a browser simulator before flashing hardware.</p>
     <code class="cmd">node tools/op.mjs sim</code>
     <div class="kit3">
       <div>
-        <h3>The pedal on your screen</h3>
-        <p>The simulator runs the firmware's real C display, preset store, and audio engine in your browser with bundled guitar loops.</p>
+        <h3>Browser simulator</h3>
+        <p>Runs the firmware's real C display, preset store, and audio engine in your browser with bundled guitar loops.</p>
       </div>
       <div>
-        <h3>A base to start from</h3>
+        <h3>Ready-to-fork base</h3>
         <p>Audio, controls, screen, USB, and safe OTA updates are already wired. Copy <code>firmware/apps/starter</code> and bring your own DSP: <a href="https://github.com/VinSpee/undertone/blob/main/docs/ALT-FIRMWARE.md">ALT-FIRMWARE.md</a>.</p>
       </div>
       <div>
-        <h3>The chip, measured</h3>
-        <p>The <a href="https://github.com/VinSpee/undertone/blob/main/docs/HARDWARE-HANDBOOK.md">hardware handbook</a> documents the AC791N's dual cores, RAM, flash layout, and audio path.</p>
+        <h3>Hardware handbook</h3>
+        <p>Documents the AC791N's dual cores, RAM, flash layout, and audio path in <a href="https://github.com/VinSpee/undertone/blob/main/docs/HARDWARE-HANDBOOK.md">HARDWARE-HANDBOOK.md</a>.</p>
       </div>
     </div>
-    <p class="bt">Bluetooth: the standard release ships without Bluetooth. Bluetooth MIDI exists only in a separate test image documented in <a href="https://github.com/VinSpee/undertone/blob/main/docs/BLE-TEST.md">BLE-TEST.md</a> and is not installed from this site.</p>
+    <p class="bt">Standard releases ship without Bluetooth. Bluetooth MIDI is available only in a separate test build documented in <a href="https://github.com/VinSpee/undertone/blob/main/docs/BLE-TEST.md">BLE-TEST.md</a>.</p>
   </div>
 </section>
 
@@ -1052,27 +1001,27 @@ h2 {
     <div class="qa">
       <div>
         <h3>Can I go back to the official firmware?</h3>
-        <p>Yes. Pick the official <code>.fwsc</code> file from Donner or M-VAVE in step 3 of the installer. Your browser verifies it before sending a byte.</p>
+        <p>Yes. Load the official <code>.fwsc</code> file from Donner or M-VAVE in step 3 of the installer. Your browser verifies the file before sending a byte.</p>
       </div>
       <div>
         <h3>Does an update keep my presets?</h3>
-        <p>Yes. Updating preserves your 52 preset slots, and each firmware keeps its own presets while the pedal runs the other one.</p>
+        <p>Yes. Updates preserve all 52 preset slots, and Gamüt and PALETTE store their presets separately.</p>
       </div>
       <div>
         <h3>Does the installer work on every BlackBox?</h3>
-        <p>Not on a unit that ever ran M-VAVE V22 or V23. Installing would overwrite that firmware's bootloader tail, so the browser installer refuses it and writes nothing.</p>
+        <p>Not on units that ever ran M-VAVE V22 or V23. Flashing over Web MIDI would overwrite that bootloader's tail, so the browser installer refuses those pedals and writes nothing.</p>
       </div>
       <div>
         <h3>Is PALETTE ready for a real pedal?</h3>
-        <p>PALETTE passes its host and simulator tests, but it has not been verified on physical pedal hardware yet.</p>
+        <p>Not yet verified on hardware. PALETTE passes its host and simulator tests, but has not been run on a physical pedal.</p>
       </div>
       <div>
         <h3>What do I need to build my own firmware?</h3>
-        <p>Docker and Node 18 or newer. Running <code>node tools/op.mjs all</code> builds and tests every firmware inside a pinned container.</p>
+        <p>Docker and Node 18+. Run <code>node tools/op.mjs all</code> to build and test every firmware inside the pinned toolchain container.</p>
       </div>
       <div>
         <h3>Is this made by Donner or M-VAVE?</h3>
-        <p>No. Undertone is an independent GPL-3.0 project and is not affiliated with or supported by Donner or M-VAVE. Install at your own risk.</p>
+        <p>No. Undertone is an independent GPL-3.0 project with no affiliation with Donner or M-VAVE. Install at your own risk.</p>
       </div>
     </div>
   </div>
@@ -1080,10 +1029,10 @@ h2 {
 
 <section class="close dark" id="close" aria-labelledby="h-close">
   <div class="wrap">
-    <h2 id="h-close">Install takes about two minutes.</h2>
-    <p class="lede">Chrome or Edge, a USB data cable, and your pedal. The installer checks every package checksum before writing a single byte.</p>
+    <h2 id="h-close">Flash your pedal from the browser.</h2>
+    <p class="lede">Plug in over USB with Chrome or Edge. Every package checksum is verified in the browser before a single byte is written.</p>
     <div class="row">
-      <a class="btn" href="install.html">Install a firmware</a>
+      <a class="btn" href="install.html">Open the installer</a>
       <a class="btn btn--ghost" href="https://github.com/VinSpee/undertone">Browse source on GitHub</a>
     </div>
   </div>
