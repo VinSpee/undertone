@@ -492,8 +492,8 @@ sim.stdin.end(); sim = null; simLog.length = 0; buf = "";
 // every page counts its visits in Owlee (the ask: undertone.vinspee.me's visits, no cookie, no search text), and works
 // while Owlee takes the request and never answers. The site id and the host are the ones Owlee registers.
 {
-  const started = {   // what a page shows only once its own module has run
-    "install.html": card("openpocket"), "editor.html": '#tabs [aria-selected="true"]', "t3k.html": '#m a[href="editor.html#models"]' };
+  const started = {   // what a page holds only once its own module has run (the editor's tabs stay hidden without a pedal)
+    "install.html": card("openpocket"), "editor.html": '#tabs [aria-current]', "t3k.html": '#m a[href="editor.html#models"]' };
   for (const name of readdirSync(join(ROOT, "docs")).filter((f) => f.endsWith(".html"))) {
     const ctx = await browser.newContext();
     let hang = false, asked = 0;
@@ -510,7 +510,7 @@ sim.stdin.end(); sim = null; simLog.length = 0; buf = "";
     if (started[name]) {
       hang = true;
       await visit.goto(url + name, { waitUntil: "commit" });
-      ok(await visit.waitForSelector(started[name], { timeout: 5000 }).then(() => true, () => false) && asked === 2, `${name}: starts while Owlee does not answer`);
+      ok(await visit.waitForSelector(started[name], { state: "attached", timeout: 5000 }).then(() => true, () => false) && asked === 2, `${name}: starts while Owlee does not answer`);
     }
     await ctx.close();
   }
