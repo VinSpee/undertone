@@ -8,7 +8,7 @@
 // tests/test_site.mjs), and SITE_FIRMWARE is the folder that server serves as firmware/: the fixture packages go there.
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, cpSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, cpSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
@@ -43,7 +43,8 @@ const INSTALL = url + "install.html";   // the installer; the site's home page (
 
 let sim = null;
 const simLog = [];
-const browser = await chromium.launch();
+// the pages load the visit counter from Owlee (site/README.md): no test depends on that server
+const browser = await chromium.launch({ args: ["--host-resolver-rules=MAP owlee.vinspee.me ~NOTFOUND"] });
 const page = await browser.newPage({ viewport: { width: 820, height: 1100 }, colorScheme: "dark" });
 await page.exposeFunction("simSend", (hex) => sim && sim.stdin.write(hex + "\n"));
 page.on("console", (m) => { if (m.type() === "error") console.log("page error:", m.text()); });
@@ -487,6 +488,32 @@ sim.stdin.end(); sim = null; simLog.length = 0; buf = "";
   await page.reload();
   await page.waitForSelector(card("openpocket"), { timeout: 5000 });
   ok(await shown() === "openpocket", "a catalog that cannot be read: the firmware of the folder's manifest is offered, nothing else");
+}
+// every page counts its visits in Owlee (the ask: undertone.vinspee.me's visits, no cookie, no search text), and works
+// while Owlee takes the request and never answers. The site id and the host are the ones Owlee registers.
+{
+  const started = {   // what a page holds only once its own module has run (the editor's tabs stay hidden without a pedal)
+    "install.html": card("openpocket"), "editor.html": '#tabs [aria-current]', "t3k.html": '#m a[href="editor.html#models"]' };
+  for (const name of readdirSync(join(ROOT, "docs")).filter((f) => f.endsWith(".html"))) {
+    const ctx = await browser.newContext();
+    let hang = false, asked = 0;
+    await ctx.route("https://owlee.vinspee.me/**", (route) => {
+      asked++;
+      if (!hang) return route.fulfill({ contentType: "text/javascript", body: "window.__counter = { ...document.currentScript.dataset };" });
+    });
+    const visit = await ctx.newPage();
+    await visit.goto(url + name);
+    const told = await visit.evaluate(() => window.__counter || {});
+    ok(asked === 1 && told.site === "pub_YVy9Zr1iy3jIpND6crmf" && told.domains === "undertone.vinspee.me" && told.excludeSearch === "true" && told.excludeHash === "true",
+      `${name}: loads the visit counter once, for this site, without search text or tab names`);
+    ok((await ctx.cookies()).length === 0, `${name}: sets no cookie`);
+    if (started[name]) {
+      hang = true;
+      await visit.goto(url + name, { waitUntil: "commit" });
+      ok(await visit.waitForSelector(started[name], { state: "attached", timeout: 5000 }).then(() => true, () => false) && asked === 2, `${name}: starts while Owlee does not answer`);
+    }
+    await ctx.close();
+  }
 }
 await browser.close();
 if (sim) sim.stdin.end();

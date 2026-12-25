@@ -71,6 +71,17 @@ site, including those of the pages, until a newer release carries one or `RELEAS
 To pin a release, open a pull request that writes its tag in `RELEASE` and its files in `release.sha256`. Going back
 to `latest` is reverting that pull request.
 
+## Counting visits
+
+Every page of `docs/` ends with one script line that counts its visits in Owlee, at `https://owlee.vinspee.me`, without
+a cookie. A new page needs the same line; `tests/test_page.mjs` fails without it.
+
+- The line is the last thing in `body`, after the page's own scripts. In `head`, a deferred script holds back every
+  module of the page while Owlee takes the request and does not answer, and the installer and the editor do not start.
+- `data-domains` keeps a copy served from anywhere else, such as the offline installer, from sending a visit.
+- `data-exclude-search` keeps search text out of what is stored. `data-exclude-hash` keeps a change of the editor's tab
+  from counting as another visit.
+
 ## Building and checking
 
 ```

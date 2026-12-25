@@ -35,7 +35,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
 const ok = (c, what) => { console.log(`${what.padEnd(78)} ${c ? "ok" : "FAIL"}`); if (!c) failed++; };
 
-const browser = await chromium.launch();
+// the page loads the visit counter from Owlee (site/README.md): no test depends on that server
+const browser = await chromium.launch({ args: ["--host-resolver-rules=MAP owlee.vinspee.me ~NOTFOUND"] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, acceptDownloads: true });
 const page = await ctx.newPage();
 let sim = null, buf = "", simPort = "";
